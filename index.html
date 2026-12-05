@@ -35,6 +35,8 @@ button:active{transform:translateY(1px)}
 .menuNote{margin-top:10px;font-size:11px;color:#7d90b5;text-align:center}
 #crosshair{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px;color:#fff;
  text-shadow:0 0 3px #000;z-index:10;pointer-events:none}
+#fps{position:fixed;right:14px;top:12px;background:rgba(0,0,0,.45);padding:6px 12px;border-radius:8px;
+ font-size:13px;z-index:10;pointer-events:none;font-weight:700}
 #hint{position:fixed;left:50%;top:62%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:6px 14px;
  border-radius:8px;font-size:14px;z-index:10;pointer-events:none}
 #serverTag{position:fixed;left:14px;top:12px;background:rgba(0,0,0,.45);padding:6px 12px;border-radius:8px;
@@ -68,6 +70,7 @@ button:active{transform:translateY(1px)}
 <div id="gameWrap"></div>
 
 <div id="crosshair" class="hidden">+</div>
+<div id="fps" class="hidden">-- FPS</div>
 <div id="hint" class="hidden"></div>
 <div id="serverTag" class="hidden"></div>
 <div id="popups"></div>
@@ -184,12 +187,12 @@ const MAT={
 };
 
 // ================= ПЕРСОНАЖ =================
-function buildCharacter(gender,shirt,pants){
+function buildCharacter(gender){
  const female=gender==='female';
  const g=new THREE.Group();
  const mSkin=new THREE.MeshLambertMaterial({color:female?0xf6d0ac:0xe8b98e});
- const mBody=new THREE.MeshLambertMaterial({color:shirt||(female?0xc94f6d:0x4a7fb5)});
- const mDark=new THREE.MeshLambertMaterial({color:pants||(female?0x8f3550:0x2f587f)});
+ const mBody=new THREE.MeshLambertMaterial({color:female?0xc94f6d:0x4a7fb5});
+ const mDark=new THREE.MeshLambertMaterial({color:female?0x8f3550:0x2f587f});
  const mHair=new THREE.MeshLambertMaterial({color:female?0x5b3a1e:0x3a2a18});
  const mEye=new THREE.MeshLambertMaterial({color:0x22262e});
  function add(geo,mat,x,y,z,parent){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);(parent||g).add(m);return m}
@@ -283,7 +286,6 @@ function makeIcons(){
  x.fillStyle='#d97f3e';
  for(const [px,py] of [[18,22],[27,17],[31,28],[22,30]]){x.beginPath();x.arc(px,py,3,0,7);x.fill()}
  out.iron=c.toDataURL();
- // блоки
  function blockIcon(fill,edge){
   [c,x]=base();
   x.fillStyle=fill;
@@ -560,10 +562,12 @@ function disposeWorld(){
   worldGroup.traverse(o=>{if(o.dispose)o.dispose()});
   worldGroup=null;
  }
- for(const b of bots)disposeCharacter(b.char);
- bots.length=0;
  for(const [,b] of placedBlocks){scene.remove(b.mesh);b.mesh.material.dispose()}
  placedBlocks.clear();
+ for(const d of droppedItems){scene.remove(d);d.material.dispose()}
+ droppedItems.length=0;
+ for(const p of particles){scene.remove(p);p.material.dispose()}
+ particles.length=0;
  meshes={grass:null,trunk:null,leaf:null,stone:null,iron:null};
  objects=[];respawnQueue=[];
 }
@@ -578,15 +582,15 @@ function tryPlace(){
  const it=selectedItem();
  if(!it||!(it in BLOCK_ITEM_RES))return;
  const f=new THREE.Vector3(-Math.sin(camYaw),0,-Math.cos(camYaw));
- const px=Math.round(player.pos.x+f.x*3),pz=Math.round(player.pos.z+f.z*3);
- if(Math.abs(px)>HW-1||Math.abs(pz)>HW-1)return;
- if(Math.hypot(px-player.pos.x,pz-player.pos.z)>5){hint('Слишком далеко');return}
- const base=heightAt(px,pz)+1;
- let y=base;
+ const px=Math.round(player.pos.x+f.x*2.5),pz=Math.round(player.pos.z+f.z*2.5);
+ if(Math.abs(px)>HW-1||Math.abs(pz)>HW-1){hint('Граница карты');return}
+ // считаем высоту с учётом уже поставленных блоков
+ let y=heightAt(px,pz)+1;
  while(placedBlocks.has(bkey(px,y,pz)))y++;
- if(y>base+8){hint('Слишком высоко');return}
+ if(y>heightAt(px,pz)+1+8){hint('Слишком высоко');return}
  // не ставим блок в себя
- if(Math.round(player.pos.x)===px&&Math.round(player.pos.z)===pz&&(y<=Math.floor(player.pos.y)+1&&y>=Math.floor(player.pos.y)-1)){hint('Занято тобой');return}
+ const pxc=Math.round(player.pos.x),pzc=Math.round(player.pos.z);
+ if(pxc===px&&pzc===pz&&y>=Math.floor(player.pos.y)-0&&y<=Math.floor(player.pos.y)+1){hint('Занято тобой');return}
  const s=inv[selected];
  s.count--;
  if(s.count<=0)inv[selected]=null;
@@ -603,7 +607,7 @@ function tryPlace(){
 function removePlacedBlock(owner){
  for(const [k,b] of placedBlocks){
   if(b.mesh===owner.mesh){
-   scene.remove(b.mesh);
+   placedGroup.remove(b.mesh);
    b.mesh.material.dispose();
    placedBlocks.delete(k);
    break;
@@ -612,6 +616,18 @@ function removePlacedBlock(owner){
  invAdd(owner.item,1);
  popup(`Вернулся: ${ITEMS[owner.item].name}`);
  beep(380,0.1,'triangle',0.1);
+}
+// опорная высота: рельеф + поставленные блоки (по ним можно ходить)
+function surfaceY(x,z,refY){
+ let s=groundY(x,z);
+ const px=Math.round(x),pz=Math.round(z);
+ for(const [,b] of placedBlocks){
+  if(b.x===px&&b.z===pz){
+   const top=b.y+0.5;
+   if(top<=refY+1.05&&top>s)s=top;
+  }
+ }
+ return s;
 }
 
 // ================= ВЫБРОШЕННЫЕ ПРЕДМЕТЫ =================
@@ -629,7 +645,7 @@ function updateDropped(dt){
   const d=droppedItems[i];
   d.userData.vel.y-=14*dt;
   d.position.addScaledVector(d.userData.vel,dt);
-  const gy=groundY(d.position.x,d.position.z)+0.16;
+  const gy=surfaceY(d.position.x,d.position.z,d.position.y)+0.16;
   if(d.position.y<gy){d.position.y=gy;d.userData.vel.set(0,0,0)}
   d.rotation.y+=dt*2;
   d.userData.ttl-=dt;
@@ -697,9 +713,8 @@ function hint(text){
  h.textContent=text;h.classList.remove('hidden');hintT=1.6;
 }
 
-// ================= ОНЛАЙН И БОТЫ =================
+// ================= ОНЛАЙН (в меню) =================
 const MAX_PLAYERS=20;
-const MAX_BOTS=3;
 const SERVER_NAMES=['Луговая долина','Сосновый бор','Грибные холмы','Каменная гряда','Речной берег','Тихая роща','Ясный простор','Дальние скалы','Клёновый лес','Сумрачная опушка'];
 const SERVER_ONLINE=SERVER_NAMES.map((_,i)=>2+Math.floor(mulberry32(i+42)()*8));
 setInterval(()=>{
@@ -710,56 +725,6 @@ setInterval(()=>{
  }
  if(state==='menu')buildMenu();
 },4000);
-
-const BOT_COLORS=[0x4a7fb5,0xc94f6d,0x5aa469,0xd0a23c,0x9b6bb3,0xd07a3c,0x4faeae,0xb3564f,0x7f7f8f,0x648e4e];
-const bots=[];
-function spawnBots(count){
- for(let i=0;i<count;i++){
-  const gender=Math.random()<0.5?'male':'female';
-  const shirt=BOT_COLORS[Math.floor(Math.random()*BOT_COLORS.length)];
-  const ch=buildCharacter(gender,shirt);
-  const ang=Math.random()*Math.PI*2,rad=6+Math.random()*(HW-6);
-  const px=clamp(Math.cos(ang)*rad,-HW+2,HW-2),pz=clamp(Math.sin(ang)*rad,-HW+2,HW-2);
-  ch.pos=new THREE.Vector3(px,groundY(px,pz),pz);
-  ch.phase=Math.random()*6;
-  ch.target=new THREE.Vector3(px,0,pz);
-  ch.name='Игрок'+(100+Math.floor(Math.random()*900));
-  const tag=makeNameSprite(ch.name,'#cfe3ff');
-  tag.position.y=2.35;
-  ch.group.add(tag);
-  scene.add(ch.group);
-  bots.push(ch);
- }
-}
-function pickBotTarget(b){
- for(let t=0;t<20;t++){
-  const ang=Math.random()*Math.PI*2,rad=Math.random()*(HW-2);
-  const x=clamp(Math.cos(ang)*rad,-HW+2,HW-2),z=clamp(Math.sin(ang)*rad,-HW+2,HW-2);
-  if(groundY(x,z)-b.pos.y<1.5){b.target.set(x,0,z);return}
- }
- b.target.copy(b.pos);
-}
-function updateBots(dt){
- for(const b of bots){
-  const dx=b.target.x-b.pos.x,dz=b.target.z-b.pos.z;
-  const dist=Math.hypot(dx,dz);
-  if(dist<0.8){pickBotTarget(b)}
-  else{
-   const ux=dx/dist,uz=dz/dist,sp=2.2;
-   b.pos.x+=ux*sp*dt;b.pos.z+=uz*sp*dt;
-   b.pos.x=clamp(b.pos.x,-HW+1.5,HW-1.5);
-   b.pos.z=clamp(b.pos.z,-HW+1.5,HW-1.5);
-   b.targetYaw=Math.atan2(-ux,-uz);
-   b.phase+=dt*8;
-  }
-  b.pos.y=groundY(b.pos.x,b.pos.z);
-  b.group.position.copy(b.pos);
-  b.group.rotation.y=lerpAngle(b.group.rotation.y,b.targetYaw,1-Math.pow(0.001,dt));
-  const sw=Math.sin(b.phase)*0.5;
-  b.legL.rotation.x=sw;b.legR.rotation.x=-sw;
-  b.armL.rotation.x=-sw*0.7;b.armR.rotation.x=sw*0.7;
- }
-}
 
 // ================= СОСТОЯНИЕ ИГРЫ =================
 let state='menu';
@@ -825,9 +790,9 @@ document.getElementById('btnStart').onclick=()=>{
  scene.add(player.group);
  updateHeldItem();
  camYaw=Math.PI*0.75;camPitch=0.35;
- spawnBots(Math.min(SERVER_ONLINE[currentServer],MAX_BOTS));
  document.getElementById('hud').classList.remove('hidden');
  document.getElementById('crosshair').classList.remove('hidden');
+ document.getElementById('fps').classList.remove('hidden');
  document.getElementById('serverTag').classList.remove('hidden');
  updateServerTag();
  state='play';
@@ -835,13 +800,14 @@ document.getElementById('btnStart').onclick=()=>{
 };
 function updateServerTag(){
  document.getElementById('serverTag').textContent=
-  `Сервер ${currentServer+1} · ${SERVER_NAMES[currentServer]} · ${bots.length+1}/${MAX_PLAYERS} онлайн`;
+  `Сервер ${currentServer+1} · ${SERVER_NAMES[currentServer]} · ${SERVER_ONLINE[currentServer]}/${MAX_PLAYERS} онлайн`;
 }
 document.getElementById('btnResume').onclick=()=>{document.getElementById('pause').classList.add('hidden');state='play';renderer.domElement.requestPointerLock()};
 document.getElementById('btnToMenu').onclick=()=>{
  document.getElementById('pause').classList.add('hidden');
  document.getElementById('hud').classList.add('hidden');
  document.getElementById('crosshair').classList.add('hidden');
+ document.getElementById('fps').classList.add('hidden');
  document.getElementById('serverTag').classList.add('hidden');
  document.getElementById('invPanel').classList.add('hidden');
  disposeWorld();
@@ -865,10 +831,7 @@ addEventListener('keydown',e=>{
  if(state==='play'){
   if(e.code.startsWith('Digit')){
    const n=+e.code.slice(5);
-   if(n>=0&&n<=9){selected=n===0?9:n-1;renderSlots();updateHeldItem();
-    const it=selectedItem();
-    if(it&&it in BLOCK_ITEM_RES)hint('ПКМ — поставить блок');
-   }
+   if(n>=0&&n<=9){selected=n===0?9:n-1;renderSlots();updateHeldItem()}
   }
   if(e.code==='KeyE'){
    state='inv';document.exitPointerLock();
@@ -899,7 +862,8 @@ addEventListener('mouseup',e=>{if(e.button===0)mouseDown=false});
 addEventListener('contextmenu',e=>e.preventDefault());
 
 // ================= ДОБЫЧА =================
-const raycaster=new THREE.Raycaster();raycaster.far=6.5;
+const raycaster=new THREE.Raycaster();
+raycaster.far=12; // камера стоит в 6 ед. за спиной, прежние 6.5 не доставали до целей
 function mineTarget(){
  const list=[meshes.trunk,meshes.leaf,meshes.stone,meshes.iron].filter(Boolean);
  for(const [,b] of placedBlocks)list.push(b.mesh);
@@ -907,7 +871,9 @@ function mineTarget(){
  raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
  const hits=raycaster.intersectObjects(list,false);
  for(const h of hits){
-  const owner=h.object.userData.owner;
+  const o=h.object.userData.owner;
+  // у инстанс-мешей owner — это массив по индексу, у поставленных блоков — сам объект
+  const owner=Array.isArray(o)?o[h.instanceId]:o;
   if(owner&&!owner.dead)return {owner,point:h.point};
  }
  return null;
@@ -962,7 +928,6 @@ function updateHeldItem(){
   const tm=makeTorchModel();player.itemGroup.add(tm);
   player.torchModel=tm;
  }
- else if(it&&it in BLOCK_ITEM_RES)hint('ПКМ — поставить блок');
 }
 function makePickaxeModel(){
  const g=new THREE.Group();
@@ -1003,11 +968,12 @@ function updatePlayer(dt){
   dir.normalize();
   const nx=player.pos.x+dir.x*4.5*dt,nz=player.pos.z+dir.z*4.5*dt;
   const gx=clamp(nx,-HW+1,HW-1),gz=clamp(nz,-HW+1,HW-1);
-  if(groundY(gx,gz)-player.pos.y<1.05){player.pos.x=gx;player.pos.z=gz}
+  if(surfaceY(gx,gz,player.pos.y)-player.pos.y<1.05){player.pos.x=gx;player.pos.z=gz}
   player.targetYaw=Math.atan2(-dir.x,-dir.z);
   walkPhase+=dt*9;
  }else walkPhase*=0.9;
- const gy=groundY(player.pos.x,player.pos.z);
+ // опора: рельеф или поставленный блок под ногами
+ const gy=surfaceY(player.pos.x,player.pos.z,player.pos.y);
  player.vy-=18*dt;
  player.pos.y+=player.vy*dt;
  if(player.pos.y<=gy){player.pos.y=gy;player.vy=0;player.onGround=true}else player.onGround=false;
@@ -1036,7 +1002,7 @@ function updateCamera(dt){
  const cp=Math.cos(camPitch);
  const off=new THREE.Vector3(Math.sin(camYaw)*cp,Math.sin(camPitch),Math.cos(camYaw)*cp).multiplyScalar(6);
  const cp2=camTarget.clone().add(off).add(new THREE.Vector3(0,1.7,0));
- cp2.y=Math.max(cp2.y,groundY(cp2.x,cp2.z)+0.4);
+ cp2.y=Math.max(cp2.y,surfaceY(cp2.x,cp2.z,camTarget.y)+0.4);
  camera.position.lerp(cp2,1-Math.pow(0.0001,dt));
  camera.lookAt(camTarget.x,camTarget.y+1.5,camTarget.z);
 }
@@ -1054,6 +1020,17 @@ function updateDay(dt){
 }
 scene.fog=new THREE.Fog(0x87b7e8,45,150);
 
+// FPS
+let fpsAcc=0,fpsFrames=0;
+const fpsEl=document.getElementById('fps');
+function updateFps(dt){
+ fpsAcc+=dt;fpsFrames++;
+ if(fpsAcc>=0.5){
+  fpsEl.textContent=Math.round(fpsFrames/fpsAcc)+' FPS';
+  fpsAcc=0;fpsFrames=0;
+ }
+}
+
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),0.05);
@@ -1064,13 +1041,13 @@ function animate(){
  if(state==='play'&&player){
   updatePlayer(dt);
   updateMining(dt);
-  updateBots(dt);
   updateRespawns();
   updateDropped(dt);
  }
  updateCamera(dt);
  updateDay(dt);
  updateParticles(dt);
+ updateFps(dt);
  renderer.render(scene,camera);
 }
 animate();
