@@ -11,7 +11,6 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'Segoe UI',Arial,sa
 .hidden{display:none!important}
 button{font:inherit;cursor:pointer;border:none;border-radius:10px;padding:10px 18px;background:#3f8efc;color:#fff;font-weight:700}
 button:hover{filter:brightness(1.15)}
-button:active{transform:translateY(1px)}
 #menu{position:fixed;inset:0;z-index:30;display:flex;align-items:center;padding-left:5vw;
  background:linear-gradient(120deg,rgba(10,14,24,.94) 0%,rgba(10,14,24,.75) 38%,rgba(10,14,24,0) 70%)}
 .menuCard{width:460px;max-width:92vw;max-height:94vh;overflow:auto;background:rgba(23,29,44,.92);
@@ -29,14 +28,15 @@ button:active{transform:translateY(1px)}
 .serverItem{padding:8px 12px;border-radius:10px;background:#2b3450;border:2px solid transparent;cursor:pointer}
 .serverItem:hover{background:#39466b}
 .serverItem.sel{border-color:#cd6f3f;background:#3a4a75}
+.serverItem.full{opacity:.45;pointer-events:none}
 .serverItem .sName{font-weight:600;font-size:14px}
 .serverItem .sInfo{font-size:12px;color:#9db2d6}
 #btnStart{width:100%;margin-top:18px;padding:13px;font-size:17px;background:#cd6f3f}
-.menuNote{margin-top:10px;font-size:11px;color:#7d90b5;text-align:center}
+.menuNote{margin-top:10px;font-size:11px;color:#7d90b5;text-align:center;line-height:1.5}
+#fps{position:fixed;right:14px;top:12px;background:rgba(0,0,0,.45);padding:6px 12px;border-radius:8px;
+ font-size:13px;z-index:10;pointer-events:none}
 #crosshair{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px;color:#fff;
  text-shadow:0 0 3px #000;z-index:10;pointer-events:none}
-#fps{position:fixed;right:14px;top:12px;background:rgba(0,0,0,.45);padding:6px 12px;border-radius:8px;
- font-size:13px;z-index:10;pointer-events:none;font-weight:700}
 #hint{position:fixed;left:50%;top:62%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:6px 14px;
  border-radius:8px;font-size:14px;z-index:10;pointer-events:none}
 #serverTag{position:fixed;left:14px;top:12px;background:rgba(0,0,0,.45);padding:6px 12px;border-radius:8px;
@@ -50,36 +50,44 @@ button:active{transform:translateY(1px)}
 .pop{position:absolute;white-space:nowrap;font-weight:700;font-size:16px;color:#ffe08a;
  text-shadow:0 1px 3px #000;animation:popUp 1.1s ease-out forwards}
 @keyframes popUp{0%{opacity:0;transform:translateY(10px)}20%{opacity:1}100%{opacity:0;transform:translateY(-46px)}}
-#invPanel{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(5,8,14,.55)}
-.invBox{background:#1d2330;border:1px solid #39445f;border-radius:16px;padding:20px 24px}
+#invPanel,#buildPanel,#chestPanel,#codePanel{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(5,8,14,.55)}
+.invBox{background:#1d2330;border:1px solid #39445f;border-radius:16px;padding:20px 24px;max-height:92vh;overflow:auto}
 .invTitle{font-size:14px;color:#9db2d6;margin:8px 0 6px}
-#invGrid{display:grid;grid-template-columns:repeat(5,52px);gap:5px}
-#invHotbar{display:grid;grid-template-columns:repeat(10,52px);gap:5px}
+#invGrid,#chestGrid{display:grid;grid-template-columns:repeat(5,52px);gap:5px}
+#invHotbar,#invHotbar2,#invHotbarC{display:grid;grid-template-columns:repeat(10,52px);gap:5px}
 .slot.pick{border-color:#7ef29a}
 .invHint{margin-top:12px;font-size:12px;color:#7d90b5;max-width:570px;line-height:1.5}
-#craftRow{display:flex;gap:8px;flex-wrap:wrap}
-#craftRow button{padding:8px 12px;font-size:12px;background:#4a5470}
+#buildList{display:flex;flex-direction:column;gap:6px;min-width:330px}
+#buildList button{text-align:left;font-size:13px;background:#4a5470}
+#buildList button.sel{background:#cd6f3f}
+#buildList .sep{height:6px}
+#buildList .up{background:#5a6b52}
+#buildList .cancel{background:#6b4a4a}
+#codeBox{width:300px;text-align:center}
+#codeInput{width:100%;padding:10px;text-align:center;font-size:24px;letter-spacing:8px;border-radius:10px;
+ border:2px solid #2e3b57;background:#1a2030;color:#eee;outline:none}
+#codeInput:focus{border-color:#cd6f3f}
+#codeStatus{font-size:12px;color:#9db2d6;min-height:16px;margin:8px 0}
+#codeBox .btns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+#codeBox button{padding:8px 12px;font-size:13px}
 #pause{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;background:rgba(5,8,14,.6)}
 .pauseBox{background:#1d2330;border:1px solid #39445f;border-radius:16px;padding:26px 34px;text-align:center}
 .pauseBox h2{margin-bottom:16px;color:#cd6f3f}
 .pauseBox button{display:block;width:230px;margin:8px auto}
-.controls{margin-top:14px;font-size:12px;color:#9db2d6;max-width:380px;line-height:1.6}
+.controls{margin-top:14px;font-size:12px;color:#9db2d6;max-width:420px;line-height:1.6}
 </style>
 </head>
 <body>
 <div id="gameWrap"></div>
-
 <div id="crosshair" class="hidden">+</div>
-<div id="fps" class="hidden">-- FPS</div>
 <div id="hint" class="hidden"></div>
 <div id="serverTag" class="hidden"></div>
+<div id="fps" class="hidden">-- FPS</div>
 <div id="popups"></div>
 <div id="hud" class="hidden"><div id="hotbar"></div></div>
 
 <div id="invPanel" class="hidden">
   <div class="invBox">
-    <div class="invTitle">Крафт</div>
-    <div id="craftRow"></div>
     <div class="invTitle">Инвентарь</div>
     <div id="invGrid"></div>
     <div class="invTitle">Панель быстрого доступа</div>
@@ -88,12 +96,45 @@ button:active{transform:translateY(1px)}
   </div>
 </div>
 
+<div id="buildPanel" class="hidden">
+  <div class="invBox">
+    <div class="invTitle">Строительство</div>
+    <div id="buildList"></div>
+    <div class="invHint">Выбери постройку, закрой меню — перед тобой появится зелёный призрак места установки, ПКМ ставит постройку. Режим обшивки: наведи прицел на постройку и жми ПКМ.</div>
+  </div>
+</div>
+
+<div id="chestPanel" class="hidden">
+  <div class="invBox">
+    <div class="invTitle" id="chestTitle">Сундук</div>
+    <div id="chestGrid"></div>
+    <div class="invTitle">Твой инвентарь</div>
+    <div id="invHotbarC"></div>
+    <div id="invGridC"></div>
+    <div class="invHint">ЛКМ по слоту сундука — забрать стопку. ЛКМ по своему слоту — переложить стопку в сундук. Esc — закрыть.</div>
+  </div>
+</div>
+
+<div id="codePanel" class="hidden">
+  <div class="invBox" id="codeBox">
+    <div class="invTitle" id="codeTitle">Пароль</div>
+    <input id="codeInput" maxlength="4" inputmode="numeric" placeholder="----"/>
+    <div id="codeStatus"></div>
+    <div class="btns">
+      <button id="btnCodeOk">ОК</button>
+      <button id="btnCodeAlt" style="background:#4a5470">Открыть без пароля</button>
+      <button id="btnCodeCrack" style="background:#7a5230">Подобрать код</button>
+      <button id="btnCodeCancel" style="background:#5b6a8f">Отмена</button>
+    </div>
+  </div>
+</div>
+
 <div id="pause" class="hidden">
   <div class="pauseBox">
     <h2>Пауза</h2>
     <button id="btnResume">Продолжить</button>
     <button id="btnToMenu" style="background:#5b6a8f">В главное меню</button>
-    <div class="controls">WASD — ходьба · Пробел — прыжок · Мышь — камера · ЛКМ — копать · ПКМ — поставить блок · 1–0 — слоты · E — инвентарь</div>
+    <div class="controls">WASD — ходьба · Пробел — прыжок · Мышь — камера · ЛКМ — копать · ПКМ — строить · B — строительство · Q — дверь/сундук · 1–0 — слоты · E — инвентарь</div>
   </div>
 </div>
 
@@ -108,7 +149,7 @@ button:active{transform:translateY(1px)}
     <h3>Серверы</h3>
     <div id="serverList"></div>
     <button id="btnStart">Играть</button>
-    <div class="menuNote">Карты 64×64 · ресурсы возрождаются · крафт и стройка из блоков · до 20 игроков на сервере.</div>
+    <div class="menuNote">Карты 64×64 · живая трава · постройки с дверями, окнами и сундуками · пароли можно подобрать · онлайн в реальном времени (до 20).</div>
   </div>
 </div>
 
@@ -124,7 +165,6 @@ function vnoise(x,y,s){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;
  const u=smoothf(xf),v=smoothf(yf);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function lerpAngle(a,b,t){let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return a+d*t}
-
 function roundedBox(w,h,d,r,seg){
  seg=seg||3;
  const geo=new THREE.BoxGeometry(w,h,d,seg,seg,seg);
@@ -156,16 +196,18 @@ function beep(f,dur,type,vol){
  }catch(e){}
 }
 
-// ================= РЕНДЕР =================
+// ================= РЕНДЕР И СВЕТ =================
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
 document.getElementById('gameWrap').appendChild(renderer.domElement);
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x2a4d7f);
+scene.background=new THREE.Color(0x9cc8ee);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,300);
-const hemi=new THREE.HemisphereLight(0xbfdcff,0x4a6b3a,0.9);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xfff2cc,1.0);sun.position.set(30,60,20);scene.add(sun);
+const hemi=new THREE.HemisphereLight(0xd9ecff,0x63884c,1.05);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe6bd,1.15);sun.position.set(30,60,20);scene.add(sun);
+const amb=new THREE.AmbientLight(0x8fa3bd,0.25);scene.add(amb);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 
 const GEO={
@@ -174,16 +216,53 @@ const GEO={
  leaf:roundedBox(0.95,0.75,0.95,0.22),
  stone:roundedBox(0.9,0.75,0.9,0.2),
  iron:roundedBox(0.95,0.7,0.95,0.18),
- placed:roundedBox(0.98,0.98,0.98,0.07),
+ wall:roundedBox(2,2,0.2,0.06),
+ panel:roundedBox(2,0.2,2,0.06),
+ pillar:roundedBox(0.5,2,0.2,0.06),
+ lintel:roundedBox(1.02,0.5,0.2,0.06),
+ door:roundedBox(0.9,1.5,0.12,0.05),
+ winBottom:roundedBox(2,0.9,0.2,0.06),
+ winTop:roundedBox(2,0.6,0.2,0.06),
+ winSide:roundedBox(0.3,0.5,0.2,0.05),
+ chestBody:roundedBox(0.9,0.55,0.6,0.07),
+ chestLid:roundedBox(0.94,0.2,0.64,0.07),
  particle:new THREE.BoxGeometry(0.12,0.12,0.12),
  drop:roundedBox(0.32,0.32,0.32,0.08),
 };
+function makeGrassGeo(){
+ const g=new THREE.BufferGeometry();
+ const p=[],idx=[];
+ function quad(ax,az,bx,bz,cx,cz,dx,dz,base){
+  const b=p.length/3;
+  p.push(ax,base,az, bx,base,bz, cx,base+0.55,cz, dx,base+0.55,dz);
+  idx.push(b,b+1,b+2,b,b+2,b+3);
+ }
+ quad(-0.35,0, 0.35,0, 0.35,0, -0.35,0, 0);      // плоскость вдоль X
+ quad(0,-0.35, 0,0.35, 0,0.35, 0,-0.35, 0);      // вдоль Z, крестом
+ g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+ g.setIndex(idx);
+ g.computeVertexNormals();
+ return g;
+}
+const GEO_GRASS=makeGrassGeo();
 const MAT={
  block:new THREE.MeshLambertMaterial({color:0xffffff}),
  trunk:new THREE.MeshLambertMaterial({color:0x7a5230}),
  leaf:new THREE.MeshLambertMaterial({color:0xffffff}),
  stone:new THREE.MeshLambertMaterial({color:0xffffff}),
  iron:new THREE.MeshLambertMaterial({color:0xffffff}),
+};
+// живая трава: покачивание через шейдер
+const uGrassTime={value:0};
+const grassMat=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide});
+grassMat.onBeforeCompile=(shader)=>{
+ shader.uniforms.uTime=uGrassTime;
+ shader.vertexShader='uniform float uTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+ '#include <begin_vertex>\n'+
+ 'vec4 gw=instanceMatrix*vec4(position,1.0);\n'+
+ 'float sw=sin(uTime*1.7+gw.x*0.8+gw.z*0.6)*position.y*0.12;\n'+
+ 'sw+=sin(uTime*0.7+gw.x*0.2)*position.y*0.05;\n'+
+ 'transformed.x+=sw; transformed.z+=sw*0.55;');
 };
 
 // ================= ПЕРСОНАЖ =================
@@ -248,11 +327,8 @@ const ITEMS={
  wood:{name:'Дерево',stack:64},
  stone:{name:'Камень',stack:64},
  iron:{name:'Железо',stack:64},
- woodBlock:{name:'Деревянный блок',stack:64},
- stoneBlock:{name:'Каменный блок',stack:64},
- metalBlock:{name:'Металлический блок',stack:64},
 };
-const BLOCK_COLORS={wood:0x8a5a2b,stone:0x9aa0a8,iron:0xd97f3e,woodBlock:0xa9743c,stoneBlock:0x9aa0a8,metalBlock:0x9aa3ad,pickaxe:0x9aa3ad,torch:0xff8c2e};
+const BLOCK_COLORS={wood:0x8a5a2b,stone:0x9aa0a8,iron:0xd97f3e,pickaxe:0x9aa3ad,torch:0xff8c2e};
 function makeIcons(){
  const out={};
  function base(){const c=document.createElement('canvas');c.width=c.height=48;return [c,c.getContext('2d')]}
@@ -286,19 +362,6 @@ function makeIcons(){
  x.fillStyle='#d97f3e';
  for(const [px,py] of [[18,22],[27,17],[31,28],[22,30]]){x.beginPath();x.arc(px,py,3,0,7);x.fill()}
  out.iron=c.toDataURL();
- function blockIcon(fill,edge){
-  [c,x]=base();
-  x.fillStyle=fill;
-  x.beginPath();if(x.roundRect){x.roundRect(7,7,34,34,7)}else{x.rect(7,7,34,34)}x.fill();
-  x.strokeStyle=edge;x.lineWidth=3;
-  x.beginPath();if(x.roundRect){x.roundRect(7,7,34,34,7)}else{x.rect(7,7,34,34)}x.stroke();
-  x.beginPath();x.moveTo(7,20);x.lineTo(41,20);x.stroke();
-  x.beginPath();x.moveTo(20,7);x.lineTo(20,41);x.stroke();
-  return c.toDataURL();
- }
- out.woodBlock=blockIcon('#a9743c','#5e3c1a');
- out.stoneBlock=blockIcon('#9aa0a8','#5c6169');
- out.metalBlock=blockIcon('#9aa3ad','#565b64');
  return out;
 }
 const ICONS=makeIcons();
@@ -316,8 +379,8 @@ function invAdd(id,n){
  const stack=ITEMS[id].stack;
  for(let i=0;i<30&&n>0;i++){const s=inv[i];if(s&&s.id===id&&s.count<stack){const m=Math.min(stack-s.count,n);s.count+=m;n-=m}}
  for(let i=0;i<30&&n>0;i++){if(!inv[i]){const m=Math.min(stack,n);inv[i]={id,count:m};n-=m}}
- renderSlots();
- if(n>0)popup('Инвентарь полон!');
+ renderAllSlots();
+ return n; // сколько не влезло
 }
 function invCount(id){let n=0;for(const s of inv)if(s&&s.id===id)n+=s.count;return n}
 function invRemove(id,n){
@@ -325,7 +388,7 @@ function invRemove(id,n){
   const s=inv[i];
   if(s&&s.id===id){const m=Math.min(s.count,n);s.count-=m;n-=m;if(s.count<=0)inv[i]=null}
  }
- renderSlots();
+ renderAllSlots();
 }
 function slotClick(i){
  ensureAudio();beep(620,0.05,'square',0.06);
@@ -340,61 +403,47 @@ function slotClick(i){
   }else{inv[i]=a;inv[pickSlot]=b}
   pickSlot=-1;
  }
- renderSlots();updateHeldItem();
+ renderAllSlots();updateHeldItem();
 }
 function dropSlot(i){
  const s=inv[i];
  if(!s)return;
  ensureAudio();beep(300,0.08,'square',0.08);
- spawnDroppedItem(s.id,s.count);
+ spawnDroppedItem(s.id,s.count,new THREE.Vector3(player.pos.x,player.pos.y+1.2,player.pos.z));
  inv[i]=null;
  if(pickSlot===i)pickSlot=-1;
- renderSlots();updateHeldItem();
+ renderAllSlots();updateHeldItem();
 }
-function renderSlots(){
- const mk=(i)=>{
-  const d=document.createElement('div');d.className='slot'+(i===selected&&i<10?' sel':'')+(i===pickSlot?' pick':'');
-  const s=inv[i];
-  if(s){d.style.backgroundImage=`url(${ICONS[s.id]})`;d.title=ITEMS[s.id].name;
-   const cnt=document.createElement('span');cnt.className='cnt';cnt.textContent=s.count>1?s.count:'';d.appendChild(cnt)}
-  d.onclick=()=>slotClick(i);
-  d.oncontextmenu=(e)=>{e.preventDefault();dropSlot(i)};
-  return d;
+function slotDiv(i,arr,mode){
+ const d=document.createElement('div');
+ d.className='slot'+(arr===inv&&i===selected&&i<10&&mode==='normal'?' sel':'')+(mode==='normal'&&i===pickSlot?' pick':'');
+ const s=arr[i];
+ if(s){d.style.backgroundImage=`url(${ICONS[s.id]})`;d.title=ITEMS[s.id].name;
+  const cnt=document.createElement('span');cnt.className='cnt';cnt.textContent=s.count>1?s.count:'';d.appendChild(cnt)}
+ d.onclick=()=>{
+  ensureAudio();
+  if(mode==='chest')chestTake(currentChest,i);
+  else if(mode==='toChest')invToChest(currentChest,i);
+  else slotClick(i);
  };
- const hb=document.getElementById('hotbar');hb.innerHTML='';
- for(let i=0;i<10;i++)hb.appendChild(mk(i));
- const ig=document.getElementById('invGrid');ig.innerHTML='';
- for(let i=10;i<30;i++)ig.appendChild(mk(i));
- const ih=document.getElementById('invHotbar');ih.innerHTML='';
- for(let i=0;i<10;i++)ih.appendChild(mk(i));
+ d.oncontextmenu=(e)=>{e.preventDefault();if(mode!=='chest')dropSlot(i)};
+ return d;
+}
+function renderAllSlots(){
+ const mk=(el,from,to,mode)=>{el.innerHTML='';for(let i=from;i<to;i++)el.appendChild(slotDiv(i,inv,mode))};
+ mk(document.getElementById('hotbar'),0,10,'normal');
+ if(state==='inv'){
+  mk(document.getElementById('invGrid'),10,30,'normal');
+  mk(document.getElementById('invHotbar'),0,10,'normal');
+ }
+ if(state==='chest'&&currentChest){
+  const cg=document.getElementById('chestGrid');cg.innerHTML='';
+  for(let i=0;i<15;i++)cg.appendChild(slotDiv(i,currentChest.items,'chest'));
+  mk(document.getElementById('invHotbarC'),0,10,'toChest');
+  mk(document.getElementById('invGridC'),10,30,'toChest');
+ }
 }
 function selectedItem(){return inv[selected]?inv[selected].id:null}
-
-// ================= КРАФТ =================
-const RECIPES=[
- {out:'woodBlock',res:'wood',n:4,label:'Деревянный блок',resName:'дерева'},
- {out:'stoneBlock',res:'stone',n:3,label:'Каменный блок',resName:'камня'},
- {out:'metalBlock',res:'iron',n:2,label:'Металлический блок',resName:'железа'},
-];
-function buildCraftUI(){
- const row=document.getElementById('craftRow');row.innerHTML='';
- RECIPES.forEach(r=>{
-  const b=document.createElement('button');
-  b.textContent=`${r.label} — ${r.n} ${r.resName}`;
-  b.onclick=()=>{
-   if(invCount(r.res)>=r.n){
-    invRemove(r.res,r.n);
-    invAdd(r.out,1);
-    ensureAudio();beep(520,0.12,'triangle',0.1);
-    popup(`Создано: ${r.label}`);
-   }else{
-    hint(`Не хватает: ${r.n} ${r.resName}`);
-    beep(160,0.1,'square',0.08);
-   }
-  };
-  row.appendChild(b);
- });
-}
 
 // ================= МИР =================
 const WS=64,HW=WS/2;
@@ -407,6 +456,16 @@ function heightAt(wx,wz){
  return H?H[gz*WS+gx]:0;
 }
 function groundY(wx,wz){return heightAt(wx,wz)+0.5}
+function groundYEx(wx,wz,curY){
+ let g=groundY(wx,wz);
+ for(const p of placedPieces){
+  if(p.kind!=='floor'&&p.kind!=='roof')continue;
+  if(Math.abs(wx-p.centerX)>1.1||Math.abs(wz-p.centerZ)>1.1)continue;
+  const top=p.bottom+0.2;
+  if(curY>=top-0.35&&top>g)g=top;
+ }
+ return g;
+}
 const dummy=new THREE.Object3D();
 const ZERO=new THREE.Matrix4().makeScale(0.0001,0.0001,0.0001).setPosition(-9999,-9999,-9999);
 const _c=new THREE.Color();
@@ -415,7 +474,6 @@ function buildWorld(seed){
  disposeWorld();
  worldGroup=new THREE.Group();scene.add(worldGroup);
  objects=[];respawnQueue=[];
- placedBlocks.clear();
  const rnd=mulberry32(seed*7919+13);
  H=new Float32Array(WS*WS);
  for(let gz=0;gz<WS;gz++)for(let gx=0;gx<WS;gx++){
@@ -461,596 +519,470 @@ function buildWorld(seed){
  for(let t=0;t<stonePts.length;t++)stoneCount+=1+Math.floor(rnd()*3);
  let ironCount=0;
  for(let t=0;t<ironPts.length;t++)ironCount+=1+Math.floor(rnd()*2);
- const grass=new THREE.InstancedMesh(GEO.block,MAT.block,blockCount);
- const trunkM=new THREE.InstancedMesh(GEO.trunk,MAT.trunk,treePts.length);
- const leafM=new THREE.InstancedMesh(GEO.leaf,new THREE.MeshLambertMaterial({color:0xffffff}),treePts.length*5);
- const stoneM=new THREE.InstancedMesh(GEO.stone,new THREE.MeshLambertMaterial({color:0xffffff}),stoneCount);
- const ironM=new THREE.InstancedMesh(GEO.iron,new THREE.MeshLambertMaterial({color:0xffffff}),ironCount);
- [grass,trunkM,leafM,stoneM,ironM].forEach(m=>{
-  m.frustumCulled=false;
-  m.userData.owner=new Array(m.count).fill(null);
-  worldGroup.add(m);
- });
- meshes={grass,trunk:trunkM,leaf:leafM,stone:stoneM,iron:ironM};
- let bi=0;
+ const grassPts=[];
  for(let gz=0;gz<WS;gz++)for(let gx=0;gx<WS;gx++){
-  const wx=gx-HW,wz=gz-HW,h=H[gz*WS+gx];
-  for(let y=0;y<=h;y++){
-   dummy.position.set(wx,y,wz);dummy.scale.set(1,1,1);dummy.rotation.set(0,0,0);dummy.updateMatrix();
-   grass.setMatrixAt(bi,dummy.matrix);
-   const top=y===h;
-   _c.setHex(top?0x6abe30:0x8a5a33).offsetHSL(0,0,(hash2i(gx,gz,seed+y)-0.5)*0.06);
-   grass.setColorAt(bi,_c);
-   bi++;
-  }
+  if(rnd()<0.5)grassPts.push([gx-HW+rnd()-0.5,gz-HW+rnd()-0.5,rnd()]);
  }
- grass.instanceMatrix.needsUpdate=true;
- if(grass.instanceColor)grass.instanceColor.needsUpdate=true;
- let ti=0,li=0;
- const leafOff=[[0,0,0],[0.55,0.2,0.25],[-0.45,0.1,0.3],[0.25,0.15,-0.5],[-0.35,0.45,-0.25]];
- for(const [wx,wz] of treePts){
-  const gy=groundY(wx,wz);
-  const obj={type:'tree',hp:3,scaleMul:1,cells:[],dead:false};
-  dummy.position.set(wx,gy+0.8,wz);dummy.scale.set(1,1,1);dummy.rotation.set(0,0,0);dummy.updateMatrix();
-  trunkM.setMatrixAt(ti,dummy.matrix);
-  _c.setHex(0x7a5230).offsetHSL(0,0,(hash2i(wx,wz,seed+7)-0.5)*0.05);
-  trunkM.setColorAt(ti,_c);
-  trunkM.userData.owner[ti]=obj;
-  obj.cells.push({mesh:trunkM,idx:ti,pos:dummy.position.clone(),scale:1,matrix:dummy.matrix.clone()});
-  ti++;
-  for(const o of leafOff){
-   dummy.position.set(wx+o[0],gy+1.7+o[1],wz+o[2]);
-   const s=0.8+hash2i(wx+o[0],wz+o[2],seed)*0.4;
-   dummy.scale.set(s,s,s);dummy.rotation.set(0,hash2i(wx,wz+o[1],seed)*3,0);dummy.updateMatrix();
-   leafM.setMatrixAt(li,dummy.matrix);
-   _c.setHex(0x3e9b4f).offsetHSL(0,0,(hash2i(wx*3,wz+o[2],seed)-0.5)*0.1);
-   leafM.setColorAt(li,_c);
-   leafM.userData.owner[li]=obj;
-   obj.cells.push({mesh:leafM,idx:li,pos:dummy.position.clone(),scale:s,matrix:dummy.matrix.clone()});
-   li++;
-  }
-  objects.push(obj);
- }
- trunkM.instanceMatrix.needsUpdate=true;
- if(trunkM.instanceColor)trunkM.instanceColor.needsUpdate=true;
- leafM.instanceMatrix.needsUpdate=true;
- if(leafM.instanceColor)leafM.instanceColor.needsUpdate=true;
- let si=0;
- for(const [wx,wz] of stonePts){
-  const gy=groundY(wx,wz);
-  const n=1+Math.floor(rnd()*3);
-  const obj={type:'stone',hp:3,scaleMul:1,cells:[],dead:false};
-  for(let k=0;k<n;k++){
-   const px=wx+(rnd()-0.5)*0.6,pz=wz+(rnd()-0.5)*0.6;
-   const s=0.7+rnd()*0.6;
-   dummy.position.set(px,gy+0.15,pz);dummy.scale.set(s,s,s*0.8);dummy.rotation.set(0,rnd()*3,0);dummy.updateMatrix();
-   stoneM.setMatrixAt(si,dummy.matrix);
-   _c.setHex(0x9aa0a8).offsetHSL(0,0,(rnd()-0.5)*0.08);
-   stoneM.setColorAt(si,_c);
-   stoneM.userData.owner[si]=obj;
-   obj.cells.push({mesh:stoneM,idx:si,pos:dummy.position.clone(),scale:s,matrix:dummy.matrix.clone()});
-   si++;
-  }
-  objects.push(obj);
- }
- stoneM.instanceMatrix.needsUpdate=true;
- if(stoneM.instanceColor)stoneM.instanceColor.needsUpdate=true;
- let ii=0;
- for(const [wx,wz] of ironPts){
-  const gy=groundY(wx,wz);
-  const n=1+Math.floor(rnd()*2);
-  const obj={type:'iron',hp:4,scaleMul:1,cells:[],dead:false};
-  for(let k=0;k<n;k++){
-   const px=wx+(rnd()-0.5)*0.6,pz=wz+(rnd()-0.5)*0.6;
-   const s=0.6+rnd()*0.5;
-   dummy.position.set(px,gy+0.12,pz);dummy.scale.set(s,s,s*0.8);dummy.rotation.set(0,rnd()*3,0);dummy.updateMatrix();
-   ironM.setMatrixAt(ii,dummy.matrix);
-   _c.setHex(0x8d7a66).offsetHSL(0,0,(rnd()-0.5)*0.08);
-   ironM.setColorAt(ii,_c);
-   ironM.userData.owner[ii]=obj;
-   obj.cells.push({mesh:ironM,idx:ii,pos:dummy.position.clone(),scale:s,matrix:dummy.matrix.clone()});
-   ii++;
-  }
-  objects.push(obj);
- }
- ironM.instanceMatrix.needsUpdate=true;
- if(ironM.instanceColor)ironM.instanceColor.needsUpdate=true;
-}
-function disposeWorld(){
- if(worldGroup){
-  scene.remove(worldGroup);
-  worldGroup.traverse(o=>{if(o.dispose)o.dispose()});
-  worldGroup=null;
- }
- for(const [,b] of placedBlocks){scene.remove(b.mesh);b.mesh.material.dispose()}
- placedBlocks.clear();
- for(const d of droppedItems){scene.remove(d);d.material.dispose()}
- droppedItems.length=0;
- for(const p of particles){scene.remove(p);p.material.dispose()}
- particles.length=0;
- meshes={grass:null,trunk:null,leaf:null,stone:null,iron:null};
- objects=[];respawnQueue=[];
-}
-
-// ================= ПОСТРОЙКА =================
-const placedBlocks=new Map(); // key -> {mesh, item, x,y,z}
-const placedGroup=new THREE.Group();scene.add(placedGroup);
-const bkey=(x,y,z)=>x+','+y+','+z;
-const BLOCK_ITEM_RES={woodBlock:'wood',stoneBlock:'stone',metalBlock:'iron'};
-function tryPlace(){
- if(!player)return;
- const it=selectedItem();
- if(!it||!(it in BLOCK_ITEM_RES))return;
- const f=new THREE.Vector3(-Math.sin(camYaw),0,-Math.cos(camYaw));
- const px=Math.round(player.pos.x+f.x*2.5),pz=Math.round(player.pos.z+f.z*2.5);
- if(Math.abs(px)>HW-1||Math.abs(pz)>HW-1){hint('Граница карты');return}
- // считаем высоту с учётом уже поставленных блоков
- let y=heightAt(px,pz)+1;
- while(placedBlocks.has(bkey(px,y,pz)))y++;
- if(y>heightAt(px,pz)+1+8){hint('Слишком высоко');return}
- // не ставим блок в себя
- const pxc=Math.round(player.pos.x),pzc=Math.round(player.pos.z);
- if(pxc===px&&pzc===pz&&y>=Math.floor(player.pos.y)-0&&y<=Math.floor(player.pos.y)+1){hint('Занято тобой');return}
- const s=inv[selected];
- s.count--;
- if(s.count<=0)inv[selected]=null;
- renderSlots();updateHeldItem();
- const mat=new THREE.MeshLambertMaterial({color:BLOCK_COLORS[it]});
- const mesh=new THREE.Mesh(GEO.placed,mat);
- mesh.position.set(px,y,pz);
- const owner={type:'placed',hp:2,item:it,mesh};
- mesh.userData.owner=owner;
- placedGroup.add(mesh);
- placedBlocks.set(bkey(px,y,pz),{mesh,item:it,x:px,y:y,z:pz});
- ensureAudio();beep(240,0.08,'square',0.09);
-}
-function removePlacedBlock(owner){
- for(const [k,b] of placedBlocks){
-  if(b.mesh===owner.mesh){
-   placedGroup.remove(b.mesh);
-   b.mesh.material.dispose();
-   placedBlocks.delete(k);
-   break;
-  }
- }
- invAdd(owner.item,1);
- popup(`Вернулся: ${ITEMS[owner.item].name}`);
- beep(380,0.1,'triangle',0.1);
-}
-// опорная высота: рельеф + поставленные блоки (по ним можно ходить)
-function surfaceY(x,z,refY){
- let s=groundY(x,z);
- const px=Math.round(x),pz=Math.round(z);
- for(const [,b] of placedBlocks){
-  if(b.x===px&&b.z===pz){
-   const top=b.y+0.5;
-   if(top<=refY+1.05&&top>s)s=top;
-  }
- }
- return s;
-}
-
-// ================= ВЫБРОШЕННЫЕ ПРЕДМЕТЫ =================
-const droppedItems=[];
-function spawnDroppedItem(id,count){
- const m=new THREE.Mesh(GEO.drop,new THREE.MeshLambertMaterial({color:BLOCK_COLORS[id]||0xffffff}));
- m.position.set(player.pos.x+(Math.random()-0.5),player.pos.y+1.2,player.pos.z+(Math.random()-0.5));
- m.userData.vel=new THREE.Vector3((Math.random()-0.5)*2,2.5,(Math.random()-0.5)*2);
- m.userData.ttl=10;
- scene.add(m);
- droppedItems.push(m);
-}
-function updateDropped(dt){
- for(let i=droppedItems.length-1;i>=0;i--){
-  const d=droppedItems[i];
-  d.userData.vel.y-=14*dt;
-  d.position.addScaledVector(d.userData.vel,dt);
-  const gy=surfaceY(d.position.x,d.position.z,d.position.y)+0.16;
-  if(d.position.y<gy){d.position.y=gy;d.userData.vel.set(0,0,0)}
-  d.rotation.y+=dt*2;
-  d.userData.ttl-=dt;
-  if(d.userData.ttl<=0){scene.remove(d);d.material.dispose();droppedItems.splice(i,1)}
- }
-}
-
-// ================= ВОЗРОЖДЕНИЕ РЕСУРСОВ =================
-function scheduleRespawn(o){
- o.dead=true;
- const p=o.cells[0].pos.clone();p.y+=0.5;
- burst(p,o.type==='stone'?0x9aa0a8:(o.type==='iron'?0xc98d54:0x6abe30),10);
- for(const cell of o.cells){cell.mesh.setMatrixAt(cell.idx,ZERO);cell.mesh.instanceMatrix.needsUpdate=true}
- respawnQueue.push({obj:o,at:performance.now()+RESPAWN_MS});
-}
-function updateRespawns(){
- const now=performance.now();
- for(let i=respawnQueue.length-1;i>=0;i--){
-  const r=respawnQueue[i];
-  if(now<r.at)continue;
-  const o=r.obj;
-  o.dead=false;o.hp=(o.type==='iron')?4:3;o.scaleMul=1;
-  for(const cell of o.cells){
-   cell.mesh.setMatrixAt(cell.idx,cell.matrix);
-   cell.mesh.instanceMatrix.needsUpdate=true;
-  }
-  respawnQueue.splice(i,1);
- }
-}
-
-// ================= ЧАСТИЦЫ =================
-const particles=[];
-const partMat=new THREE.MeshLambertMaterial({color:0xffffff});
-function burst(pos,color,n){
- for(let i=0;i<n;i++){
-  if(particles.length>60)return;
-  const m=new THREE.Mesh(GEO.particle,partMat.clone());
-  m.material.color.setHex(color);
-  m.position.copy(pos).add(new THREE.Vector3((Math.random()-0.5)*0.5,Math.random()*0.4,(Math.random()-0.5)*0.5));
-  m.userData.vel=new THREE.Vector3((Math.random()-0.5)*3,2+Math.random()*2,(Math.random()-0.5)*3);
-  m.userData.ttl=0.8;scene.add(m);particles.push(m);
- }
-}
-function updateParticles(dt){
- for(let i=particles.length-1;i>=0;i--){
-  const p=particles[i];
-  p.userData.vel.y-=18*dt;
-  p.position.addScaledVector(p.userData.vel,dt);
-  p.userData.ttl-=dt;
-  p.scale.setScalar(Math.max(0.05,p.userData.ttl));
-  if(p.userData.ttl<=0){scene.remove(p);p.material.dispose();particles.splice(i,1)}
- }
-}
-
-// ================= ЭФФЕКТЫ UI =================
-function popup(text){
- const box=document.getElementById('popups');
- const d=document.createElement('div');d.className='pop';d.textContent=text;
- d.style.left=(Math.random()*60-30)+'px';
- box.appendChild(d);setTimeout(()=>d.remove(),1100);
-}
-let hintT=0;
-function hint(text){
- const h=document.getElementById('hint');
- h.textContent=text;h.classList.remove('hidden');hintT=1.6;
-}
-
-// ================= ОНЛАЙН (в меню) =================
-const MAX_PLAYERS=20;
-const SERVER_NAMES=['Луговая долина','Сосновый бор','Грибные холмы','Каменная гряда','Речной берег','Тихая роща','Ясный простор','Дальние скалы','Клёновый лес','Сумрачная опушка'];
-const SERVER_ONLINE=SERVER_NAMES.map((_,i)=>2+Math.floor(mulberry32(i+42)()*8));
-setInterval(()=>{
- for(let i=0;i<SERVER_ONLINE.length;i++){
-  if(Math.random()<0.5){
-   SERVER_ONLINE[i]=clamp(SERVER_ONLINE[i]+(Math.random()<0.7?1:-1),3,MAX_PLAYERS);
-  }
- }
- if(state==='menu')buildMenu();
-},4000);
-
-// ================= СОСТОЯНИЕ ИГРЫ =================
-let state='menu';
-let currentServer=0;
-const avatar={gender:'male'};
-let playerName='';
-try{playerName=localStorage.getItem('rust_nick')||''}catch(e){}
-let player=null;
-let camYaw=0,camPitch=0.35;
-const keys={};
-let mouseDown=false,mineCd=0,swingT=0,walkPhase=0;
-let dayT=0.25;
-let previewChar=null,previewT=0;
-
-const previewFloor=new THREE.Mesh(roundedBox(6,1,6,0.4),new THREE.MeshLambertMaterial({color:0x5faf3a}));
-previewFloor.position.y=-0.5;scene.add(previewFloor);
-function refreshPreview(){
- if(previewChar)disposeCharacter(previewChar);
- previewChar=buildCharacter(avatar.gender);
- scene.add(previewChar.group);
-}
-refreshPreview();
-
-// ================= МЕНЮ UI =================
-function buildMenu(){
- const ni=document.getElementById('nickInput');
- if(ni.value!==playerName)ni.value=playerName;
- const ag=document.getElementById('avatarGenders');ag.innerHTML='';
- [['male','Мужской'],['female','Женский']].forEach(([id,name])=>{
-  const d=document.createElement('div');d.className='gOpt'+(avatar.gender===id?' sel':'');d.textContent=name;
-  d.onclick=()=>{avatar.gender=id;ensureAudio();beep(700,0.05,'sine',0.06);buildMenu();refreshPreview()};
-  ag.appendChild(d);
- });
- const sl=document.getElementById('serverList');sl.innerHTML='';
- const rnd=mulberry32(1337);
- SERVER_NAMES.forEach((name,i)=>{
-  const online=SERVER_ONLINE[i],ping=15+Math.floor(rnd()*80);
-  const d=document.createElement('div');d.className='serverItem'+(i===currentServer?' sel':'');
-  d.innerHTML=`<div class="sName">Сервер ${i+1} — ${name}</div><div class="sInfo">${online}/${MAX_PLAYERS} онлайн · ${ping} мс</div>`;
-  d.onclick=()=>{currentServer=i;ensureAudio();beep(700,0.05,'sine',0.06);buildMenu()};
-  sl.appendChild(d);
- });
-}
-buildMenu();
-
-document.getElementById('btnStart').onclick=()=>{
- ensureAudio();beep(520,0.12,'square',0.1);
- playerName=document.getElementById('nickInput').value.trim().slice(0,16)||'Игрок';
- try{localStorage.setItem('rust_nick',playerName)}catch(e){}
- document.getElementById('menu').classList.add('hidden');
- if(previewChar)previewChar.group.visible=false;
- previewFloor.visible=false;
- resetInventory();renderSlots();
- buildCraftUI();
- buildWorld(currentServer+1);
- if(player)disposeCharacter(player);
- player=buildCharacter(avatar.gender);
- const tag=makeNameSprite(playerName,'#ffd66e');
- tag.position.y=2.35;
- player.group.add(tag);
- player.pos=new THREE.Vector3(0.5,groundY(0.5,0.5)+0.1,0.5);
- player.vy=0;player.onGround=true;
- scene.add(player.group);
- updateHeldItem();
- camYaw=Math.PI*0.75;camPitch=0.35;
- document.getElementById('hud').classList.remove('hidden');
- document.getElementById('crosshair').classList.remove('hidden');
- document.getElementById('fps').classList.remove('hidden');
- document.getElementById('serverTag').classList.remove('hidden');
- updateServerTag();
- state='play';
- renderer.domElement.requestPointerLock();
-};
-function updateServerTag(){
- document.getElementById('serverTag').textContent=
-  `Сервер ${currentServer+1} · ${SERVER_NAMES[currentServer]} · ${SERVER_ONLINE[currentServer]}/${MAX_PLAYERS} онлайн`;
-}
-document.getElementById('btnResume').onclick=()=>{document.getElementById('pause').classList.add('hidden');state='play';renderer.domElement.requestPointerLock()};
-document.getElementById('btnToMenu').onclick=()=>{
- document.getElementById('pause').classList.add('hidden');
- document.getElementById('hud').classList.add('hidden');
- document.getElementById('crosshair').classList.add('hidden');
- document.getElementById('fps').classList.add('hidden');
- document.getElementById('serverTag').classList.add('hidden');
- document.getElementById('invPanel').classList.add('hidden');
- disposeWorld();
- if(player){disposeCharacter(player);player=null}
- if(previewChar)previewChar.group.visible=true;
- previewFloor.visible=true;
- document.getElementById('menu').classList.remove('hidden');
- buildMenu();
- state='menu';
-};
-
-document.addEventListener('pointerlockchange',()=>{
- if(!document.pointerLockElement&&state==='play'){
-  state='pause';document.getElementById('pause').classList.remove('hidden');
- }
-});
-
-// ================= ВВОД =================
-addEventListener('keydown',e=>{
- keys[e.code]=true;
- if(state==='play'){
-  if(e.code.startsWith('Digit')){
-   const n=+e.code.slice(5);
-   if(n>=0&&n<=9){selected=n===0?9:n-1;renderSlots();updateHeldItem()}
-  }
-  if(e.code==='KeyE'){
-   state='inv';document.exitPointerLock();
-   document.getElementById('invPanel').classList.remove('hidden');
-   renderSlots();buildCraftUI();
-  }
- }else if(state==='inv'&&(e.code==='KeyE'||e.code==='Escape')){
-  state='play';document.getElementById('invPanel').classList.add('hidden');
-  renderer.domElement.requestPointerLock();
- }
-});
-addEventListener('keyup',e=>{keys[e.code]=false});
-addEventListener('mousemove',e=>{
- if(document.pointerLockElement&&state==='play'){
-  camYaw-=e.movementX*0.0026;
-  camPitch=clamp(camPitch+e.movementY*0.0022,-0.25,1.25);
- }
-});
-renderer.domElement.addEventListener('mousedown',e=>{
- ensureAudio();
- if(state==='play'){
-  if(!document.pointerLockElement){renderer.domElement.requestPointerLock();return}
-  if(e.button===0)mouseDown=true;
-  if(e.button===2)tryPlace();
- }
-});
-addEventListener('mouseup',e=>{if(e.button===0)mouseDown=false});
-addEventListener('contextmenu',e=>e.preventDefault());
-
-// ================= ДОБЫЧА =================
-const raycaster=new THREE.Raycaster();
-raycaster.far=12; // камера стоит в 6 ед. за спиной, прежние 6.5 не доставали до целей
-function mineTarget(){
- const list=[meshes.trunk,meshes.leaf,meshes.stone,meshes.iron].filter(Boolean);
- for(const [,b] of placedBlocks)list.push(b.mesh);
- if(!list.length)return null;
- raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
- const hits=raycaster.intersectObjects(list,false);
- for(const h of hits){
-  const o=h.object.userData.owner;
-  // у инстанс-мешей owner — это массив по индексу, у поставленных блоков — сам объект
-  const owner=Array.isArray(o)?o[h.instanceId]:o;
-  if(owner&&!owner.dead)return {owner,point:h.point};
- }
- return null;
-}
-function updateMining(dt){
- if(!player)return;
- mineCd-=dt;
- if(swingT>0){swingT-=dt;player.armR.rotation.x=-Math.sin(clamp(swingT/0.3,0,1)*Math.PI)*1.6}
- if(hintT>0){hintT-=dt;if(hintT<=0)document.getElementById('hint').classList.add('hidden')}
- if(!mouseDown||mineCd>0)return;
- mineCd=0.35;
- if(selectedItem()!=='pickaxe'){hint('Возьми кирку в руки — клавиши 1–0');swingT=0.3;return}
- swingT=0.3;player.armR.rotation.x=-1.4;
- const t=mineTarget();
- if(!t)return;
- const o=t.owner;
- o.hp--;
- if(o.type==='placed'){
-  beep(300,0.06,'square',0.09);
-  o.mesh.scale.setScalar(0.92);
-  if(o.hp<=0)removePlacedBlock(o);
-  return;
- }
- o.scaleMul*=0.9;
- beep(o.type==='stone'?160:(o.type==='iron'?130:220),0.07,'square',0.1);
- for(const cell of o.cells){
-  dummy.position.copy(cell.pos);dummy.scale.setScalar(cell.scale*o.scaleMul);dummy.rotation.set(0,0,0);dummy.updateMatrix();
-  cell.mesh.setMatrixAt(cell.idx,dummy.matrix);
- }
- for(const cell of o.cells)cell.mesh.instanceMatrix.needsUpdate=true;
- if(o.hp<=0){
-  if(o.type==='tree'){
-   const n=2+Math.floor(Math.random()*2);
-   invAdd('wood',n);popup(`+${n} дерево`);beep(320,0.15,'triangle',0.12);
-  }else if(o.type==='stone'){
-   const n=1+Math.floor(Math.random()*2);
-   invAdd('stone',n);popup(`+${n} камня`);beep(260,0.15,'triangle',0.12);
-  }else{
-   const n=1+Math.floor(Math.random()*2);
-   invAdd('iron',n);popup(`+${n} железа`);beep(200,0.18,'triangle',0.13);
-  }
-  scheduleRespawn(o);
- }
-}
-function updateHeldItem(){
- if(!player)return;
- while(player.itemGroup.children.length)player.itemGroup.remove(player.itemGroup.children[0]);
- player.torchModel=null;
- const it=selectedItem();
- if(it==='pickaxe')player.itemGroup.add(makePickaxeModel());
- else if(it==='torch'){
-  const tm=makeTorchModel();player.itemGroup.add(tm);
-  player.torchModel=tm;
- }
-}
-function makePickaxeModel(){
- const g=new THREE.Group();
- const mWood=new THREE.MeshLambertMaterial({color:0x8a5a2b});
- const mIron=new THREE.MeshLambertMaterial({color:0x9aa3ad});
- const handle=new THREE.Mesh(roundedBox(0.08,0.55,0.08,0.03),mWood);g.add(handle);
- const h1=new THREE.Mesh(roundedBox(0.16,0.1,0.1,0.04),mIron);h1.position.set(-0.2,0.24,0);h1.rotation.z=0.5;g.add(h1);
- const h2=new THREE.Mesh(roundedBox(0.16,0.1,0.1,0.04),mIron);h2.position.set(0.2,0.24,0);h2.rotation.z=-0.5;g.add(h2);
- g.rotation.set(-1.1,0.4,0.2);
- return g;
-}
-function makeTorchModel(){
- const g=new THREE.Group();
- const stick=new THREE.Mesh(roundedBox(0.08,0.45,0.08,0.03),new THREE.MeshLambertMaterial({color:0x8a5a2b}));
- stick.position.y=0.1;g.add(stick);
- const flame=new THREE.Mesh(roundedBox(0.16,0.2,0.16,0.07),new THREE.MeshBasicMaterial({color:0xffb347}));
- flame.position.y=0.4;g.add(flame);g.userData.flame=flame;
- const light=new THREE.PointLight(0xffa54d,1.2,14);light.position.y=0.45;g.add(light);
- g.userData.light=light;
- g.rotation.set(-0.5,0,0.3);
- return g;
-}
-
-// ================= ИГРОВОЙ ЦИКЛ =================
-const clock=new THREE.Clock();
-const DAY_SKY=new THREE.Color(0x87b7e8),NIGHT_SKY=new THREE.Color(0x0b1026);
-const camTarget=new THREE.Vector3();
-function updatePlayer(dt){
- const f=new THREE.Vector3(-Math.sin(camYaw),0,-Math.cos(camYaw));
- const r=new THREE.Vector3(-f.z,0,f.x);
- const dir=new THREE.Vector3();
- if(keys['KeyW'])dir.add(f);
- if(keys['KeyS'])dir.sub(f);
- if(keys['KeyD'])dir.add(r);
- if(keys['KeyA'])dir.sub(r);
- const moving=dir.lengthSq()>0;
- if(moving){
-  dir.normalize();
-  const nx=player.pos.x+dir.x*4.5*dt,nz=player.pos.z+dir.z*4.5*dt;
-  const gx=clamp(nx,-HW+1,HW-1),gz=clamp(nz,-HW+1,HW-1);
-  if(surfaceY(gx,gz,player.pos.y)-player.pos.y<1.05){player.pos.x=gx;player.pos.z=gz}
-  player.targetYaw=Math.atan2(-dir.x,-dir.z);
-  walkPhase+=dt*9;
- }else walkPhase*=0.9;
- // опора: рельеф или поставленный блок под ногами
- const gy=surfaceY(player.pos.x,player.pos.z,player.pos.y);
- player.vy-=18*dt;
- player.pos.y+=player.vy*dt;
- if(player.pos.y<=gy){player.pos.y=gy;player.vy=0;player.onGround=true}else player.onGround=false;
- if(keys['Space']&&player.onGround){player.vy=7;player.onGround=false}
- player.group.position.copy(player.pos);
- player.group.rotation.y=lerpAngle(player.group.rotation.y,player.targetYaw||0,1-Math.pow(0.001,dt));
- const sw=moving?Math.sin(walkPhase)*0.55:0;
- player.legL.rotation.x=sw;player.legR.rotation.x=-sw;
- player.armL.rotation.x=-sw*0.8;
- if(swingT<=0)player.armR.rotation.x=sw*0.8;
- if(player.torchModel){
-  const t=performance.now()*0.001;
-  player.torchModel.userData.light.intensity=1.1+Math.sin(t*13)*0.15+Math.sin(t*29)*0.08;
-  player.torchModel.userData.flame.scale.setScalar(1+Math.sin(t*11)*0.12);
- }
-}
-function updateCamera(dt){
- if(state==='menu'){
-  previewT+=dt*0.5;
-  camera.position.set(3+Math.sin(previewT)*1.2,2.1,4.5+Math.cos(previewT)*0.8);
-  camera.lookAt(-0.9,1.2,0);
-  return;
- }
- if(!player)return;
- camTarget.copy(player.pos);
- const cp=Math.cos(camPitch);
- const off=new THREE.Vector3(Math.sin(camYaw)*cp,Math.sin(camPitch),Math.cos(camYaw)*cp).multiplyScalar(6);
- const cp2=camTarget.clone().add(off).add(new THREE.Vector3(0,1.7,0));
- cp2.y=Math.max(cp2.y,surfaceY(cp2.x,cp2.z,camTarget.y)+0.4);
- camera.position.lerp(cp2,1-Math.pow(0.0001,dt));
- camera.lookAt(camTarget.x,camTarget.y+1.5,camTarget.z);
-}
-function updateDay(dt){
- if(state!=='play')return;
- dayT=(dayT+dt/240)%1;
- const a=dayT*Math.PI*2;
- const s=Math.sin(a);
- sun.position.set(Math.cos(a)*60,Math.max(s,0.05)*60,20);
- sun.intensity=clamp(s*1.2,0.06,1.1);
- hemi.intensity=0.22+0.75*clamp(s,0,1);
- const k=clamp(s*1.6+0.5,0,1);
- scene.background.copy(NIGHT_SKY).lerp(DAY_SKY,k);
- if(scene.fog)scene.fog.color.copy(scene.background);
-}
-scene.fog=new THREE.Fog(0x87b7e8,45,150);
-
-// FPS
-let fpsAcc=0,fpsFrames=0;
-const fpsEl=document.getElementById('fps');
-function updateFps(dt){
- fpsAcc+=dt;fpsFrames++;
- if(fpsAcc>=0.5){
-  fpsEl.textContent=Math.round(fpsFrames/fpsAcc)+' FPS';
-  fpsAcc=0;fpsFrames=0;
- }
-}
-
-function animate(){
- requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),0.05);
- if(state==='menu'&&previewChar){
-  previewChar.group.rotation.y+=dt*0.6;
-  previewChar.armL.rotation.x=Math.sin(previewT*2)*0.1;
- }
- if(state==='play'&&player){
-  updatePlayer(dt);
-  updateMining(dt);
-  updateRespawns();
-  updateDropped(dt);
- }
- updateCamera(dt);
- updateDay(dt);
- updateParticles(dt);
- updateFps(dt);
- renderer.render(scene,camera);
-}
-animate();
-</script>
-</body>
-</html>
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grassInst=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grassAll=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grassFinal=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grassM=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grassIM=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grassMesh=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts.length);
+ const grass=new THREE.InstancedMesh(GEO_GRASS,grassMat,grassPts
