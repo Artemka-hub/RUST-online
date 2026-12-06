@@ -84,6 +84,7 @@ button:hover{filter:brightness(1.15)}
 #tE{right:100px;bottom:40px}
 #tB{right:170px;bottom:90px}
 #tQ{right:170px;bottom:20px}
+#tV{right:240px;bottom:40px;font-size:20px}
 #tPause{position:absolute;right:14px;top:52px;width:44px;height:36px;border-radius:10px;background:rgba(20,25,38,.65);border:2px solid #444e66;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;pointer-events:auto}
 @media (pointer:coarse){.slot{width:44px;height:44px}#invGrid,#chestGrid,#invGridC{grid-template-columns:repeat(5,44px)}#invHotbar,#invHotbarC{grid-template-columns:repeat(10,44px)}}
 </style>
@@ -105,6 +106,7 @@ button:hover{filter:brightness(1.15)}
   <div class="tbtn" id="tE">E</div>
   <div class="tbtn" id="tB">B</div>
   <div class="tbtn" id="tQ">Q</div>
+  <div class="tbtn" id="tV">👁</div>
   <div id="tPause">II</div>
 </div>
 
@@ -205,7 +207,7 @@ const avatar={gender:'male'};
 let playerName='';
 try{playerName=localStorage.getItem('rust_nick')||''}catch(e){}
 let player=null;
-let camYaw=0,camPitch=0.35;
+let camYaw=0,camPitch=0.35;let thirdPerson=false,myChar=null;
 const keys={};
 let mouseDown=false,mineCd=0,swingT=0,walkPhase=0,placeCd=0;
 let dayT=0.25;
@@ -373,6 +375,20 @@ function disposeCharacter(ch){
  ch.group.traverse(o=>{if(o.dispose)o.dispose()});
  if(ch.group.parent)ch.group.parent.remove(ch.group);
 }
+function toggleThird(){
+ thirdPerson=!thirdPerson;
+ popup(thirdPerson?'Вид: от 3-го лица (V)':'Вид: от 1-го лица (V)');
+ beep(600,0.06,'triangle',0.06);
+}
+function ensureMyChar(){
+ if(myChar)return;
+ myChar=buildCharacter(avatar.gender);
+ const sp=makeNameSprite(playerName||'Игрок','#ffe27a');
+ sp.position.set(0,2.05,0);myChar.group.add(sp);
+ scene.add(myChar.group);myChar.group.visible=false;
+}
+function removeMyChar(){if(myChar){disposeCharacter(myChar);myChar=null}}
+
 function makeNameSprite(text,color){
  const cv=document.createElement('canvas');cv.width=256;cv.height=64;
  const x=cv.getContext('2d');
@@ -1092,6 +1108,7 @@ function updateDropped(dt){
 
 // ================= ВОЗРОЖДЕНИЕ РЕСУРСОВ =================
 function scheduleRespawn(o){
+ if(!o||!Array.isArray(o.cells)||!o.cells.length)return;
  o.dead=true;
  const p=o.cells[0].pos.clone();p.y+=0.5;
  burst(p,o.type==='stone'?0x9aa0a8:(o.type==='iron'?0xc98d54:0x6abe30),10);
@@ -1105,7 +1122,7 @@ function updateRespawns(){
   if(now<r.at)continue;
   const o=r.obj;
   o.dead=false;o.hp=(o.type==='iron')?4:3;o.scaleMul=1;
-  for(const cell of o.cells){
+  for(const cell of (o.cells||[])){
    cell.mesh.setMatrixAt(cell.idx,cell.matrix);
    cell.mesh.instanceMatrix.needsUpdate=true;
   }
@@ -1304,9 +1321,8 @@ function mineTarget(){
 }
 function hitResource(o,hitPoint){
  if(o.dead)return;
- const ymap={tree:['wood',2],stone:['stone',2],iron:['iron',1]};
- const ym=ymap[o.type]||['wood',1];
- invAdd(ym[0],ym[1]);
+ const ymap={tree:['wood',2],stone:['stone',3],iron:['iron',2]};
+ const ym=ymap[o.type]||['wood',2];
  o.hp--;
  o.scaleMul=Math.max(0.5,o.scaleMul-0.16);
  const k=o.scaleMul,sc=new THREE.Matrix4().makeScale(k,k,k);
@@ -1316,7 +1332,12 @@ function hitResource(o,hitPoint){
  }
  burst(hitPoint||o.cells[0].pos,BLOCK_COLORS[ym[0]],6);
  beep(200+Math.random()*40,0.06,'square',0.07);
- if(o.hp<=0)scheduleRespawn(o);
+ if(o.hp<=0){
+  const got=invAdd(ym[0],ym[1]);
+  popup('+'+got+' '+ITEMS[ym[0]].name);
+  beep(500,0.1,'triangle',0.09);
+  scheduleRespawn(o);
+ }
 }
 function doAttack(){
  if(state!=='play'||mineCd>0)return;
@@ -1412,8 +1433,28 @@ function updatePlayer(dt){
   }else onGround=false;
  }
  if(player.pos.y<-10){player.pos.set(0,groundY(0,0)+0.02,0);vy=0;myHp=100;updateHpBar()}
- camera.position.set(player.pos.x,player.pos.y+1.55,player.pos.z);
- camera.rotation.set(camPitch,camYaw,0);
+ if(thirdPerson){
+  ensureMyChar();
+  const cp=Math.cos(camPitch);
+  const dir=new THREE.Vector3(-Math.sin(camYaw)*cp,Math.sin(camPitch),-Math.cos(camYaw)*cp);
+  const head=new THREE.Vector3(player.pos.x,player.pos.y+1.5,player.pos.z);
+  const cpos=head.clone().addScaledVector(dir,-3.4);
+  cpos.y=Math.max(cpos.y,groundY(cpos.x,cpos.z)+0.4);
+  camera.position.copy(cpos);
+  camera.lookAt(head);
+  myChar.group.visible=true;heldGroup.visible=false;
+  myChar.group.position.set(player.pos.x,player.pos.y,player.pos.z);
+  myChar.group.rotation.y=camYaw;
+  const sw=walkBob*1.2;
+  myChar.legL.rotation.x=Math.sin(sw)*0.7;myChar.legR.rotation.x=-Math.sin(sw)*0.7;
+  myChar.armL.rotation.x=-Math.sin(sw)*0.6;
+  myChar.armR.rotation.x=swingT>0?-1.5:Math.sin(sw)*0.6;
+ }else{
+  if(myChar)myChar.group.visible=false;
+  heldGroup.visible=true;
+  camera.position.set(player.pos.x,player.pos.y+1.55,player.pos.z);
+  camera.rotation.set(camPitch,camYaw,0);
+ }
 }
 function applyDamage(dmg,by){
  if(state!=='play')return;
@@ -1524,6 +1565,7 @@ function exitToMenu(){
  try{if(gameBus)gameBus.send({t:'bye',id:myId})}catch(e){}
  gameBus=null;
  saveInv();saveBuilds();
+ removeMyChar();thirdPerson=false;
  for(const [,r] of remotes)disposeCharacter(r.char);
  remotes.clear();
  disposeWorld();
@@ -1596,7 +1638,8 @@ addEventListener('keydown',e=>{
  keys[e.code]=true;
  if(e.code==='Space')e.preventDefault();
  if(state==='play'){
-  if(e.code==='KeyB')openBuild();
+  if(e.code==='KeyV')toggleThird();
+  else if(e.code==='KeyB')openBuild();
   else if(e.code==='KeyE')openInv();
   else if(e.code==='KeyQ')doQ();
   else if(e.code==='Escape')showPause();
@@ -1702,6 +1745,8 @@ document.getElementById('buildClose').onclick=()=>resume();
 document.getElementById('chestClose').onclick=()=>{currentChest=null;resume()};
 document.getElementById('btnResume').onclick=()=>resume();
 document.getElementById('btnToMenu').onclick=()=>exitToMenu();
+const tV=document.getElementById('tV');
+if(tV){tV.addEventListener('pointerdown',e=>{e.preventDefault();if(state==='play')toggleThird()});}
 document.getElementById('btnStart').onclick=()=>{ensureAudio();startGame()};
 const ctrlBtn=document.getElementById('ctrlToggle');
 function ctrlLabel(){ctrlBtn.textContent='Управление: '+(ctrlMode==='auto'?'Авто':(ctrlMode==='desktop'?'Клавиатура':'Телефон'))}
