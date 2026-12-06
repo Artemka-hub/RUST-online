@@ -190,12 +190,14 @@ button:hover{filter:brightness(1.15)}
     <h3>Серверы</h3>
     <div id="serverList"></div>
     <button id="btnStart">Играть</button>
-    <div class="menuNote">Онлайн — настоящие игроки через интернет (публичный MQTT-брокер). Постройки, сундуки и коды хранятся на брокере и видны всем. PvP: ударь игрока киркой, при смерти вещи выпадают.</div>
+    <div class="menuNote" id="netNote">Онлайн — настоящие игроки через интернет (публичный MQTT-брокер). Постройки, сундуки и коды хранятся на брокере и видны всем. PvP: ударь игрока киркой, при смерти вещи выпадают.</div>
   </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js"></script>
+<script>if(typeof mqtt==='undefined')document.write('<scr'+'ipt src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"><\\/scr'+'ipt>');</script>
+<script>if(typeof mqtt==='undefined')document.write('<scr'+'ipt src="https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js"><\\/scr'+'ipt>');</script>
 <script>
 'use strict';
 // --- Защита: если 3D-библиотека не загрузилась, показываем понятное сообщение ---
@@ -1284,7 +1286,12 @@ function onPieceMsg(key,pl){
 function subscribeServer(){if(mqttReady){try{mqttClient.subscribe(srvTopic()+'/#')}catch(e){}}}
 function unsubscribeServer(){if(mqttReady){try{mqttClient.unsubscribe(srvTopic()+'/#')}catch(e){}}}
 function netInit(){
- if(typeof mqtt==='undefined')return;
+ if(typeof mqtt==='undefined'){
+  window.__mqttWait=(window.__mqttWait||0)+1;
+  if(window.__mqttWait===15&&document.getElementById('netNote'))document.getElementById('netNote').innerHTML='Онлайн недоступен: не загрузилась сетевая библиотека MQTT. Проверь интернет и обнови страницу.';
+  if(window.__mqttWait<30)setTimeout(netInit,1000);
+  return;
+ }
  try{
   mqttClient=mqtt.connect(MQTT_URLS[mqttUrlIdx],{clientId:'rustweb-'+myId,connectTimeout:8000,reconnectPeriod:3000,keepalive:30});
  }catch(e){return}
