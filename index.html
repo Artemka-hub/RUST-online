@@ -1414,7 +1414,7 @@ function mineTarget(){
  ray.set(camera.position,dir);ray.far=3.4;
  for(const [,r] of remotes){
   const hits=ray.intersectObject(r.char.group,true).filter(h=>h.object.type!=='Sprite');
-  if(hits.length)return {type:'player',r};
+  if(hits.length)return {type:'player',r,hit:hits[0]};
  }
  ray.far=4.2;
  const list=[];
@@ -1458,7 +1458,8 @@ function doAttack(){
  if(!t)return;
  if(t.type==='player'){
   netSend({t:'hit',target:t.r.id,dmg:10,by:playerName||'Игрок'});
-  popup('Удар: '+t.r.nick);
+  burst(t.hit.point,0xff5544,8);
+  popup('Удар: '+(t.r.nick||'Игрок'));
  }else if(t.owner.kind){
   const p=t.owner;
   p.hp-=10;
@@ -1683,6 +1684,7 @@ function exitToMenu(){
  disposeWorld();
  ['crosshair','fps','hpBar','hud','serverTag','touchUI','keysHelp'].forEach(i=>document.getElementById(i).classList.add('hidden'));
  sendPresence();
+ document.getElementById('menu').classList.remove('hidden');
  menuGroup.visible=true;
  setPreview();
  state='menu';
@@ -1735,6 +1737,8 @@ function startGame(){
  buildWorld(1000+currentServer*77);
  loadBuilds();
  if(!loadInv())resetInventory();
+ if(invCount('pickaxe')<1)invAdd('pickaxe',1);
+ if(invCount('torch')<1)invAdd('torch',1);
  player={pos:new THREE.Vector3(0,groundY(0,0)+0.02,0)};
  vy=0;onGround=true;myHp=100;updateHpBar();
  renderAllSlots();updateHeldItem();renderBuildList();
