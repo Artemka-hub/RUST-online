@@ -86,6 +86,10 @@ button:hover{filter:brightness(1.15)}
 #tQ{right:170px;bottom:20px}
 #tV{right:240px;bottom:40px;font-size:20px}
 #tPause{position:absolute;right:14px;top:52px;width:44px;height:36px;border-radius:10px;background:rgba(20,25,38,.65);border:2px solid #444e66;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;pointer-events:auto}
+#tHelp{left:170px;bottom:20px;font-size:20px}
+#keysHelp{position:fixed;left:14px;bottom:14px;z-index:10;background:rgba(10,14,24,.72);border:1px solid #2e3b57;border-radius:12px;padding:9px 13px;font-size:12px;color:#cfe0f7;line-height:1.75;pointer-events:none;max-width:290px}
+#keysHelp b{color:#cd6f3f}
+#keysHelp .kt{font-weight:700;color:#9db2d6;font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px}
 @media (pointer:coarse){.slot{width:44px;height:44px}#invGrid,#chestGrid,#invGridC{grid-template-columns:repeat(5,44px)}#invHotbar,#invHotbarC{grid-template-columns:repeat(10,44px)}}
 </style>
 </head>
@@ -94,6 +98,14 @@ button:hover{filter:brightness(1.15)}
 <div id="crosshair" class="hidden">+</div>
 <div id="hint" class="hidden"></div>
 <div id="serverTag" class="hidden"></div>
+<div id="keysHelp" class="hidden">
+  <div class="kt">Клавиши · H — скрыть</div>
+  <b>WASD</b> ходьба · <b>Пробел</b> прыжок<br>
+  <b>ЛКМ</b> копать / бить · <b>ПКМ</b> строить<br>
+  <b>1–0</b> слоты · <b>E</b> инвентарь<br>
+  <b>B</b> строительство · <b>Q</b> дверь/сундук<br>
+  <b>V</b> вид от 3-го лица · <b>Esc</b> пауза
+</div>
 <div id="fps" class="hidden">-- FPS</div>
 <div id="hpBar" class="hidden"><div id="hpFill"></div></div>
 <div id="popups"></div>
@@ -108,6 +120,7 @@ button:hover{filter:brightness(1.15)}
   <div class="tbtn" id="tQ">Q</div>
   <div class="tbtn" id="tV">👁</div>
   <div id="tPause">II</div>
+  <div class="tbtn" id="tHelp">?</div>
 </div>
 
 <div id="invPanel" class="hidden">
@@ -160,7 +173,7 @@ button:hover{filter:brightness(1.15)}
     <h2>Пауза</h2>
     <button id="btnResume">Продолжить</button>
     <button id="btnToMenu" style="background:#5b6a8f">В главное меню</button>
-    <div class="controls">WASD — ходьба · Пробел — прыжок · ЛКМ — копать и бить игроков (10 урона) · ПКМ — строить · B — строительство · Q — дверь/сундук · 1–0 — слоты · E — инвентарь</div>
+    <div class="controls">WASD — ходьба · Пробел — прыжок · ЛКМ — копать и бить игроков (10 урона) · ПКМ — строить · 1–0 — слоты · E — инвентарь · B — строительство · Q — дверь/сундук · V — вид от 3-го лица · H — подсказки клавиш</div>
   </div>
 </div>
 
@@ -177,11 +190,12 @@ button:hover{filter:brightness(1.15)}
     <h3>Серверы</h3>
     <div id="serverList"></div>
     <button id="btnStart">Играть</button>
-    <div class="menuNote">Онлайн — реальные игроки (вкладки одного браузера). Инвентарь, постройки и коды хранятся на своём сервере. PvP: ударь игрока киркой, при смерти вещи выпадают.</div>
+    <div class="menuNote">Онлайн — настоящие игроки через интернет (публичный MQTT-брокер). Постройки, сундуки и коды хранятся на брокере и видны всем. PvP: ударь игрока киркой, при смерти вещи выпадают.</div>
   </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js"></script>
 <script>
 'use strict';
 // --- Защита: если 3D-библиотека не загрузилась, показываем понятное сообщение ---
@@ -557,14 +571,14 @@ function invToChest(i){
  renderAllSlots();
 }
 function syncChest(){
- netSend({t:'chest',key:currentChest.key,items:currentChest.items});
+ publishPiece(currentChest);
  saveBuilds();
 }
 
 // ================= МИР =================
 const WS=128,HW=WS/2;
 const RESPAWN_MS=45000;
-let H=null,worldGroup=null,objects=[];
+let H=null,worldGroup=null,objects=[];const resMap=new Map();
 let meshes={grass:null,ground:null,trunk:null,leaf:null,stone:null,iron:null};
 let respawnQueue=[];
 function heightAt(wx,wz){
@@ -589,7 +603,7 @@ const _c=new THREE.Color();
 function buildWorld(seed){
  disposeWorld();
  worldGroup=new THREE.Group();scene.add(worldGroup);
- objects=[];respawnQueue=[];
+ objects=[];respawnQueue=[];resMap.clear();
  const rnd=mulberry32(seed*7919+13);
  H=new Float32Array(WS*WS);
  for(let gz=0;gz<WS;gz++)for(let gx=0;gx<WS;gx++){
@@ -755,6 +769,9 @@ function buildWorld(seed){
  }
  ironM.instanceMatrix.needsUpdate=true;
  if(ironM.instanceColor)ironM.instanceColor.needsUpdate=true;
+ resMap.clear();
+ const rc={tree:0,stone:0,iron:0};
+ for(const o of objects){o.resId=o.type+'#'+(rc[o.type]++);resMap.set(o.resId,o)}
 }
 function disposeWorld(){
  if(worldGroup){
@@ -767,7 +784,7 @@ function disposeWorld(){
  for(const d of droppedItems){scene.remove(d);d.material.dispose()}
  droppedItems.length=0;
  meshes={grass:null,ground:null,trunk:null,leaf:null,stone:null,iron:null};
- objects=[];respawnQueue=[];
+ objects=[];respawnQueue=[];resMap.clear();
 }
 
 // ================= ПОСТРОЙКИ =================
@@ -911,16 +928,19 @@ function makePiece(kind,s,tier,extra){
  else key=pieceKey(kind,s.centerX,s.centerZ,s.lvl||0);
  if(extra.key)key=extra.key;
  piece.key=key;
+ piece.pub=false;
  placedPieces.set(key,piece);
  return piece;
 }
 function makePieceFromData(d){
  const s={kind:d.kind,centerX:d.cx,centerZ:d.cz,bottom:d.bottom,orient:d.orient,xc:d.xc,cz:d.zc,lvl:d.lvl||0};
- return makePiece(d.kind,s,d.tier,{key:d.key,lock:d.lock,cost:d.cost,chestItems:d.chest,dmg:d.dmg||0});
+ const p=makePiece(d.kind,s,d.tier,{key:d.key,lock:d.lock,cost:d.cost,chestItems:d.chest,dmg:d.dmg||0});
+ p.pub=!!d.pub;
+ return p;
 }
 function pieceData(p){
  return {key:p.key,kind:p.kind,tier:p.tier,cx:p.centerX,cz:p.centerZ,bottom:p.bottom,orient:p.orient,
-  xc:p.xc,zc:p.cz,lvl:p.lvl,lock:p.lock||null,cost:p.cost,
+  xc:p.xc,zc:p.cz,lvl:p.lvl,lock:p.lock||null,cost:p.cost,pub:p.pub?1:0,
   chest:p.chest?p.chest.items:null,dmg:p.hpMax-p.hp};
 }
 function saveBuilds(){
@@ -945,7 +965,7 @@ function removePiece(p,fromNet){
   if(p.cost.stone)invAdd('stone',p.cost.stone);
   if(p.cost.iron)invAdd('iron',p.cost.iron);
   if(p.chest)for(const s of p.chest.items)if(s)spawnDroppedItem(s.id,s.count,p.group.position.clone().add(new THREE.Vector3(0,0.6,0)));
-  netSend({t:'remove',key:p.key});
+  publishPieceRemove(p.key);
   saveBuilds();
   popup('Постройка сломана — ресурсы выпали');
  }
@@ -969,7 +989,7 @@ function tryPlace(){
  placeCd=0.25;
  const p=makePiece(buildSel,s,'wood');
  payCost(spec.cost);
- netSend({t:'build',d:pieceData(p)});
+ publishPiece(p);
  saveBuilds();
  ensureAudio();beep(240,0.08,'square',0.09);
 }
@@ -991,7 +1011,7 @@ function applyUpgrade(mode){
  p.hpMax=TIER[p.tier].hp;p.hp=p.hpMax;
  p.mat.color.setHex(TIER[p.tier].color);
  popup('Обшивка: '+({wood:'дерево',stone:'камень',iron:'железо'})[p.tier]+' ('+p.hpMax+' ударов)');
- netSend({t:'up',key:p.key,tier:p.tier,cost:p.cost});
+ publishPiece(p);
  saveBuilds();
  ensureAudio();beep(520,0.12,'triangle',0.1);
 }
@@ -1018,7 +1038,7 @@ function codeOk(){
  if(!/^\d{4}$/.test(v)){document.getElementById('codeStatus').textContent='Нужно ровно 4 цифры';return}
  if(codeMode==='set'){
   codePiece.lock=v;
-  netSend({t:'lock',key:codePiece.key,lock:v});
+  publishPiece(codePiece);
   saveBuilds();
   popup('Код задан');
   closeCodePanel();
@@ -1073,10 +1093,12 @@ function startCrack(){
 
 // ================= ВЫБРОШЕННЫЕ ПРЕДМЕТЫ =================
 const droppedItems=[];
-function spawnDroppedItem(id,count,pos){
+let dropSeq=0;
+function spawnDroppedItem(id,count,pos,did){
+ if(!did){did='d'+(++dropSeq)+Math.random().toString(36).slice(2,6);netSend({t:'dropi',did,item:id,count,x:pos.x,y:pos.y,z:pos.z})}
  const m=new THREE.Mesh(GEO.drop,new THREE.MeshLambertMaterial({color:BLOCK_COLORS[id]||0xffffff}));
  m.position.set(pos.x+(Math.random()-0.5),pos.y,pos.z+(Math.random()-0.5));
- m.userData.item=id;m.userData.count=count;
+ m.userData.item=id;m.userData.count=count;m.userData.did=did;
  m.userData.vel=new THREE.Vector3((Math.random()-0.5)*2,2.5,(Math.random()-0.5)*2);
  m.userData.ttl=30;
  scene.add(m);
@@ -1097,7 +1119,7 @@ function updateDropped(dt){
     const left=invAdd(d.userData.item,d.userData.count);
     const took=d.userData.count-left;
     if(took>0){popup('+'+took+' '+ITEMS[d.userData.item].name);beep(500,0.08,'triangle',0.08)}
-    if(left===0){scene.remove(d);d.material.dispose();droppedItems.splice(i,1)}
+    if(left===0){scene.remove(d);d.material.dispose();droppedItems.splice(i,1);if(d.userData.did)netSend({t:'takei',did:d.userData.did})}
     else d.userData.count=left;
     continue;
    }
@@ -1161,6 +1183,12 @@ function popup(text,red){
  d.style.left=(Math.random()*60-30)+'px';
  box.appendChild(d);setTimeout(()=>d.remove(),1100);
 }
+let keysHelpOn=true;
+function toggleKeysHelp(){
+ keysHelpOn=!keysHelpOn;
+ document.getElementById('keysHelp').classList.toggle('hidden',!keysHelpOn);
+ beep(600,0.05,'square',0.05);
+}
 let hintT=0;
 function hint(text){
  const h=document.getElementById('hint');
@@ -1168,8 +1196,9 @@ function hint(text){
 }
 function updateHpBar(){document.getElementById('hpFill').style.width=myHp+'%'}
 
-// ================= СЕТЬ (реальные игроки между вкладками) =================
-// Канал: BroadcastChannel + дублирование через localStorage (работает и на file://)
+// ================= СЕТЬ (настоящий онлайн через публичный MQTT-брокер) =================
+// Постройки и сундуки публикуются как retained-сообщения — мир хранится на брокере,
+// новые игроки получают его целиком при заходе. Резерв: BroadcastChannel (вкладки).
 const MAX_PLAYERS=20;
 const SERVER_NAMES=['Луговая долина','Сосновый бор','Грибные холмы','Каменная гряда','Речной берег','Тихая роща','Ясный простор','Дальние скалы','Клёновый лес','Сумрачная опушка'];
 const myId=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
@@ -1189,29 +1218,111 @@ function makeBus(name){
  }
  return {send,listen};
 }
-// присутствие (лобби): реальные счётчики онлайна
-const lobby=makeBus('lobby');
-const peerServers=new Map();
-lobby.listen((m)=>{
- if(!m||!m.id||m.id===myId)return;
- if(!peerServers.has(m.server))peerServers.set(m.server,new Map());
- peerServers.get(m.server).set(m.id,performance.now());
-});
-function onlineCount(i){
- const m=peerServers.get(i);
- if(!m)return 0;
- const now=performance.now();
- for(const [id,t] of m)if(now-t>6000)m.delete(id);
- return m.size;
-}
-function broadcastPresence(){lobby.send({id:myId,server:state==='play'?currentServer:-1})}
-setInterval(broadcastPresence,2000);
-// игровой канал текущего сервера
-let gameBus=null;
-function netSend(m){if(gameBus)gameBus.send(m)}
+// присутствие (лобби) + транспорт: MQTT-брокер (интернет) и BroadcastChannel (резерв вкладок)
+const NET_PREFIX='rustweb7k3/';
+const MQTT_URLS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+let mqttClient=null,mqttReady=false,mqttUrlIdx=0;
+const seenMids=new Set();
+let netSeq=0;
+function msgId(){return (++netSeq)+'_'+Math.random().toString(36).slice(2,6)}
+const bcLobby=makeBus('lobby');
+const peerPresence=new Map();
 const remotes=new Map();
+function lobbyRoom(){return NET_PREFIX+'lobby/'+myId}
+function srvTopic(){return NET_PREFIX+'srv'+currentServer}
+function piecePrefix(){return srvTopic()+'/p/'}
+function handleLobby(id,server){
+ if(id===myId)return;
+ peerPresence.set(id,{server,ts:Date.now()});
+}
+bcLobby.listen(m=>{if(m&&m.id)handleLobby(m.id,m.server)});
+function onlineCount(i){
+ const now=Date.now();let n=0;
+ for(const [id,p] of peerPresence){
+  if(now-p.ts>12000){peerPresence.delete(id);continue}
+  if(p.server===i)n++;
+ }
+ return n;
+}
+function sendPresence(){
+ const m={id:myId,server:state==='play'?currentServer:-1,ts:Date.now()};
+ if(mqttReady){try{mqttClient.publish(lobbyRoom(),JSON.stringify(m),{retain:true})}catch(e){}}
+ try{bcLobby.send(m)}catch(e){}
+}
+setInterval(sendPresence,2500);
+function netSend(m){
+ if(!m.mid)m.mid=msgId();
+ if(!m.id)m.id=myId;
+ const s=JSON.stringify(m);
+ if(mqttReady){try{mqttClient.publish(srvTopic(),s)}catch(e){}}
+ if(gameBus){try{gameBus.send(m)}catch(e){}}
+}
+function publishPiece(p){
+ if(!mqttReady)return;
+ p.pub=true;
+ try{mqttClient.publish(piecePrefix()+p.key,JSON.stringify({t:'piece',mid:msgId(),d:pieceData(p)}),{retain:true})}catch(e){}
+}
+function publishPieceRemove(key){
+ if(!mqttReady)return;
+ try{mqttClient.publish(piecePrefix()+key,'',{retain:true})}catch(e){}
+}
+function onPieceMsg(key,pl){
+ if(pl===''){const p=placedPieces.get(key);if(p)removePiece(p,true);return}
+ let d;try{d=JSON.parse(pl)}catch(e){return}
+ if(!d||!d.kind)return;
+ const p=placedPieces.get(key);
+ if(p){
+  p.tier=d.tier;p.hpMax=TIER[d.tier].hp;p.hp=p.hpMax-(d.dmg||0);
+  p.cost=d.cost;p.lock=d.lock||null;
+  p.mat.color.setHex(TIER[p.tier].color);
+  if(p.chest){p.chest.items=(d.chest||p.chest.items).slice();if(currentChest===p)renderAllSlots()}
+  p.pub=true;
+ }else{
+  const np=makePieceFromData(d);np.pub=true;
+ }
+}
+function subscribeServer(){if(mqttReady){try{mqttClient.subscribe(srvTopic()+'/#')}catch(e){}}}
+function unsubscribeServer(){if(mqttReady){try{mqttClient.unsubscribe(srvTopic()+'/#')}catch(e){}}}
+function netInit(){
+ if(typeof mqtt==='undefined')return;
+ try{
+  mqttClient=mqtt.connect(MQTT_URLS[mqttUrlIdx],{clientId:'rustweb-'+myId,connectTimeout:8000,reconnectPeriod:3000,keepalive:30});
+ }catch(e){return}
+ mqttClient.on('connect',()=>{
+  mqttReady=true;
+  try{mqttClient.subscribe(NET_PREFIX+'lobby/+')}catch(e){}
+  subscribeServer();
+  sendPresence();
+  for(const [,p] of placedPieces)if(!p.pub)publishPiece(p);
+ });
+ mqttClient.on('message',(topic,pl)=>{
+  const s=pl.toString();
+  try{
+   if(topic.indexOf(NET_PREFIX+'lobby/')===0){
+    let m;try{m=JSON.parse(s)}catch(e){return}
+    if(m&&m.id)handleLobby(m.id,m.server);
+    return;
+   }
+   if(state==='play'&&topic.indexOf(piecePrefix())===0){onPieceMsg(topic.slice(piecePrefix().length),s);return}
+   if(state==='play'&&topic===srvTopic()){
+    let m;try{m=JSON.parse(s)}catch(e){return}
+    onNet(m);
+   }
+  }catch(e){}
+ });
+ mqttClient.on('error',()=>{
+  mqttReady=false;
+  if(mqttUrlIdx<MQTT_URLS.length-1){
+   mqttUrlIdx++;
+   try{mqttClient.end(true)}catch(e){}
+   setTimeout(netInit,500);
+  }
+ });
+ mqttClient.on('close',()=>{mqttReady=false});
+}
 function onNet(m){
- if(!m||!m.id||m.id===myId)return;
+ if(!m||m.id===myId)return;
+ if(m.mid){if(seenMids.has(m.mid))return;seenMids.add(m.mid);if(seenMids.size>2000)seenMids.clear()}
  if(m.t==='hi'||m.t==='pos'){
   let r=remotes.get(m.id);
   if(!r){
@@ -1230,36 +1341,28 @@ function onNet(m){
  }else if(m.t==='hit'){
   if(m.target===myId)applyDamage(m.dmg||10,m.by||'?');
  }else if(m.t==='die'){
-  const r=remotes.get(m.id);
-  if(r&&m.drops)for(const d of m.drops)spawnDroppedItem(d.id,d.count,r.char.group.position.clone().add(new THREE.Vector3(0,1,0)));
- }else if(m.t==='build'){
-  const d=m.d;
-  if(!placedPieces.has(d.key))makePieceFromData(d);
- }else if(m.t==='remove'){
-  const p=placedPieces.get(m.key);
-  if(p)removePiece(p,true);
- }else if(m.t==='up'){
-  const p=placedPieces.get(m.key);
-  if(p){p.tier=m.tier;p.hpMax=TIER[m.tier].hp;p.hp=p.hpMax;p.cost=m.cost;p.mat.color.setHex(TIER[m.tier].color)}
- }else if(m.t==='lock'){
-  const p=placedPieces.get(m.key);
-  if(p)p.lock=m.lock;
+  popup((m.nick||'Игрок')+' погиб',true);
  }else if(m.t==='door'){
   const p=placedPieces.get(m.key);
   if(p&&p.door)p.door.openUntil=performance.now()+5000;
- }else if(m.t==='chest'){
-  const p=placedPieces.get(m.key);
-  if(p&&p.chest){p.chest.items=m.items;if(currentChest===p)renderAllSlots()}
+ }else if(m.t==='res'){
+  const o=resMap.get(m.rid);
+  if(o&&!o.dead)scheduleRespawn(o);
+ }else if(m.t==='dropi'){
+  spawnDroppedItem(m.item,m.count,new THREE.Vector3(m.x,m.y,m.z),m.did);
+ }else if(m.t==='takei'){
+  const i=droppedItems.findIndex(d=>d.userData.did===m.did);
+  if(i>=0){const d=droppedItems[i];scene.remove(d);d.material.dispose();droppedItems.splice(i,1)}
  }else if(m.t==='bye'){
   const r=remotes.get(m.id);
   if(r){disposeCharacter(r.char);remotes.delete(m.id)}
  }
 }
 function netStart(){
- if(gameBus){try{gameBus.send({t:'bye',id:myId})}catch(e){}}
  gameBus=makeBus('srv'+currentServer);
  gameBus.listen(onNet);
- ({t:'hi',id:myId,nick:playerName,gender:avatar.gender,x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:camYaw});
+ subscribeServer();
+ netSend({t:'hi',nick:playerName,gender:avatar.gender,x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:camYaw});
 }
 
 // ================= ИГРОК =================
@@ -1312,10 +1415,9 @@ function mineTarget(){
  const hits=ray.intersectObjects(list,false);
  if(hits.length){
   const o=hits[0].object;
-  if(o.userData&&o.userData.owner){
-   const own=o.userData.owner;
-   return {type:own.kind||own.type,owner:own,hit:hits[0]};
-  }
+  let own=o.userData&&o.userData.owner;
+  if(Array.isArray(own))own=own[hits[0].instanceId];
+  if(own)return {type:own.kind||own.type,owner:own,hit:hits[0]};
  }
  return null;
 }
@@ -1333,10 +1435,11 @@ function hitResource(o,hitPoint){
  burst(hitPoint||o.cells[0].pos,BLOCK_COLORS[ym[0]],6);
  beep(200+Math.random()*40,0.06,'square',0.07);
  if(o.hp<=0){
-  const got=invAdd(ym[0],ym[1]);
-  popup('+'+got+' '+ITEMS[ym[0]].name);
+  const left=invAdd(ym[0],ym[1]);
+  popup('+'+(ym[1]-left)+' '+ITEMS[ym[0]].name);
   beep(500,0.1,'triangle',0.09);
   scheduleRespawn(o);
+  netSend({t:'res',rid:o.resId});
  }
 }
 function doAttack(){
@@ -1469,7 +1572,7 @@ function playerDie(by){
  const drops=[];
  for(let i=0;i<inv.length;i++){const s=inv[i];if(s){drops.push({id:s.id,count:s.count});inv[i]=null}}
  popup(by?('Тебя убил: '+by):'Ты погиб',true);
- netSend({t:'die',drops});
+ netSend({t:'die',nick:playerName||'Игрок'});
  for(const d of drops)spawnDroppedItem(d.id,d.count,new THREE.Vector3(player.pos.x,player.pos.y+1,player.pos.z));
  inv[0]={id:'pickaxe',count:1};inv[1]={id:'torch',count:1};selected=0;pickSlot=-1;
  renderAllSlots();updateHeldItem();saveInv();
@@ -1485,7 +1588,7 @@ function netTick(){
  const now=performance.now();
  for(const [id,r] of remotes)if(now-r.lastSeen>8000){disposeCharacter(r.char);remotes.delete(id)}
  netSend({t:'pos',x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:camYaw,nick:playerName,gender:avatar.gender});
- document.getElementById('serverTag').textContent='Сервер: '+SERVER_NAMES[currentServer]+' · онлайн: '+(onlineCount(currentServer)+1);
+ document.getElementById('serverTag').textContent='Сервер: '+SERVER_NAMES[currentServer]+' · онлайн: '+(onlineCount(currentServer)+1)+(mqttReady?' · интернет':' · офлайн');
 }
 setInterval(netTick,300);
 setInterval(()=>{if(state==='play')saveInv()},3000);
@@ -1562,14 +1665,16 @@ function openBuild(){state='build';renderBuildList();syncOverlay()}
 function showPause(){state='pause';syncOverlay()}
 function resume(){state='play';syncOverlay()}
 function exitToMenu(){
- try{if(gameBus)gameBus.send({t:'bye',id:myId})}catch(e){}
+ netSend({t:'bye',id:myId});
+ unsubscribeServer();
  gameBus=null;
  saveInv();saveBuilds();
  removeMyChar();thirdPerson=false;
  for(const [,r] of remotes)disposeCharacter(r.char);
  remotes.clear();
  disposeWorld();
- ['crosshair','fps','hpBar','hud','serverTag','touchUI'].forEach(i=>document.getElementById(i).classList.add('hidden'));
+ ['crosshair','fps','hpBar','hud','serverTag','touchUI','keysHelp'].forEach(i=>document.getElementById(i).classList.add('hidden'));
+ sendPresence();
  menuGroup.visible=true;
  setPreview();
  state='menu';
@@ -1616,7 +1721,7 @@ function startGame(){
  document.getElementById('menu').classList.add('hidden');
  menuGroup.visible=false;
  if(previewChar){disposeCharacter(previewChar);previewChar=null}
- ['crosshair','fps','hpBar','hud','serverTag'].forEach(i=>document.getElementById(i).classList.remove('hidden'));
+ ['crosshair','fps','hpBar','hud','serverTag','keysHelp'].forEach(i=>document.getElementById(i).classList.remove('hidden'));
  const mob=ctrlIsMobile();
  document.getElementById('touchUI').classList.toggle('hidden',!mob);
  buildWorld(1000+currentServer*77);
@@ -1629,7 +1734,7 @@ function startGame(){
  netStart();
  saveInv();
  if(!mob)renderer.domElement.requestPointerLock();
- hint('B — строительство · Q — дверь/сундук · ЛКМ — копать/бить · ПКМ — ставить');
+ hint('Подсказки клавиш слева (H — скрыть) · B — строительство · Q — дверь/сундук');
 }
 
 // ================= ВВОД =================
@@ -1639,6 +1744,7 @@ addEventListener('keydown',e=>{
  if(e.code==='Space')e.preventDefault();
  if(state==='play'){
   if(e.code==='KeyV')toggleThird();
+  else if(e.code==='KeyH')toggleKeysHelp();
   else if(e.code==='KeyB')openBuild();
   else if(e.code==='KeyE')openInv();
   else if(e.code==='KeyQ')doQ();
@@ -1671,7 +1777,7 @@ document.addEventListener('pointerlockchange',()=>{
  if(!document.pointerLockElement&&state==='play'&&!ctrlIsMobile())showPause();
 });
 addEventListener('beforeunload',()=>{
- try{if(gameBus)gameBus.send({t:'bye',id:myId})}catch(e){}
+ try{netSend({t:'bye',id:myId})}catch(e){}
  saveInv();saveBuilds();
 });
 
@@ -1718,6 +1824,7 @@ bindHold('tE',()=>{if(state==='play')openInv();else if(state==='inv')resume()});
 bindHold('tB',()=>{if(state==='play')openBuild();else if(state==='build')resume()});
 bindHold('tQ',()=>doQ());
 bindHold('tPause',()=>{if(state==='play')showPause();else if(state==='pause')resume()});
+bindHold('tHelp',()=>toggleKeysHelp());
 let lastTouch=null;
 renderer.domElement.addEventListener('touchstart',e=>{
  if(state!=='play')return;
@@ -1808,6 +1915,7 @@ function loop(){
 renderGenders();
 renderServerList();
 setPreview();
+netInit();
 loop();
 </script>
 </body>
