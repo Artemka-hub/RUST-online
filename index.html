@@ -1421,14 +1421,15 @@ const ray=new THREE.Raycaster();
 function forwardDir(){const v=new THREE.Vector3();camera.getWorldDirection(v);return v}
 function mineTarget(){
  const dir=forwardDir();
- ray.set(camera.position,dir);ray.far=3.4;
+ ray.set(camera.position,dir);ray.far=3.4;ray.camera=camera;
  for(const [,r] of remotes){
-  const hits=ray.intersectObject(r.char.group,true).filter(h=>h.object.type!=='Sprite');
+  if(!r||!r.char||!r.char.group||!r.char.group.parent)continue;
+  const hits=ray.intersectObject(r.char.group,true).filter(h=>h.object.type==='Mesh');
   if(hits.length)return {type:'player',r,hit:hits[0]};
  }
  ray.far=4.2;
  const list=[];
- for(const [,p] of placedPieces)for(const m of p.meshes)list.push(m);
+ for(const [,p] of placedPieces)for(const m of p.meshes)if(m&&!m.removed&&m.parent)list.push(m);
  if(meshes.trunk)list.push(meshes.trunk,meshes.leaf,meshes.stone,meshes.iron);
  const hits=ray.intersectObjects(list,false);
  if(hits.length){
