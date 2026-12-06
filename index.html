@@ -194,8 +194,8 @@ button:hover{filter:brightness(1.15)}
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js" crossorigin="anonymous"></script>
 <script>if(typeof mqtt==='undefined')document.write('<scr'+'ipt src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"><\\/scr'+'ipt>');</script>
 <script>if(typeof mqtt==='undefined')document.write('<scr'+'ipt src="https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js"><\\/scr'+'ipt>');</script>
 <script>
@@ -212,8 +212,15 @@ window.addEventListener('error',function(e){
     if(!d){d=document.createElement('div');d.id='errBox';
       d.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;background:rgba(120,30,30,.92);color:#fff;padding:8px 12px;border-radius:8px;font:12px Arial;max-width:70vw';
       document.body.appendChild(d);}
-    d.textContent='Ошибка: '+e.message;
+    var msg='Ошибка: '+(e.message||e.error||e.type);
+    if(e.filename)msg+=' ('+String(e.filename).split('/').pop()+':'+e.lineno+')';
+    if(e.error&&e.error.stack)console.error(e.error.stack);
+    d.textContent=msg;
+    clearTimeout(window.__errT);window.__errT=setTimeout(function(){d.remove()},6000);
   }catch(_){}
+});
+window.addEventListener('unhandledrejection',function(e){
+  console.error('Ошибка промиса:',e.reason);
 });
 
 // ================= СОСТОЯНИЕ =================
@@ -1329,6 +1336,7 @@ function netInit(){
  mqttClient.on('close',()=>{mqttReady=false});
 }
 function onNet(m){
+try{
  if(!m||m.id===myId)return;
  if(m.mid){if(seenMids.has(m.mid))return;seenMids.add(m.mid);if(seenMids.size>2000)seenMids.clear()}
  if(m.t==='hi'||m.t==='pos'){
@@ -1365,6 +1373,8 @@ function onNet(m){
   const r=remotes.get(m.id);
   if(r){disposeCharacter(r.char);remotes.delete(m.id)}
  }
+}
+catch(e){console.error('Ошибка сети:',e);}
 }
 function netStart(){
  gameBus=makeBus('srv'+currentServer);
@@ -1451,6 +1461,7 @@ function hitResource(o,hitPoint){
  }
 }
 function doAttack(){
+try{
  if(state!=='play'||mineCd>0)return;
  mineCd=0.45;swingT=0.28;
  ensureAudio();beep(180,0.05,'square',0.05);
@@ -1467,6 +1478,7 @@ function doAttack(){
   beep(240,0.06,'square',0.07);
   if(p.hp<=0)removePiece(p,false);else popup(p.hp+' / '+p.hpMax);
  }else hitResource(t.owner,t.hit.point);
+}catch(e){console.error('Ошибка удара:',e);popup('Ошибка: '+(e&&e.message?e.message:e),true);}
 }
 
 // ================= СТОЛКНОВЕНИЯ И ДВИЖЕНИЕ =================
