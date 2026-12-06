@@ -1226,6 +1226,7 @@ const MQTT_URLS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/
 let mqttClient=null,mqttReady=false,mqttUrlIdx=0;
 const seenMids=new Set();
 let netSeq=0;
+let gameBus=null;
 function msgId(){return (++netSeq)+'_'+Math.random().toString(36).slice(2,6)}
 const bcLobby=makeBus('lobby');
 const peerPresence=new Map();
