@@ -874,8 +874,8 @@ function aimPoint(){
 }
 function pieceLocal(p,wx,wz){
  let dx=wx-p.centerX,dz=wz-p.centerZ;
- if(p.orient==='z'){const t=dx;dx=-dz;dz=t}
- return [dx,dz];
+ const y=p.yaw||0,c=Math.round(Math.cos(y)),s2=Math.round(Math.sin(y));
+ return [dx*c-dz*s2,dx*s2+dz*c];
 }
 function pieceTopAt(p,wx,wz){
  if(p.kind==='floor'||p.kind==='roof')return (Math.abs(wx-p.centerX)<1.05&&Math.abs(wz-p.centerZ)<1.05)?p.bottom+0.2:null;
@@ -902,40 +902,42 @@ function supportBottom(centerX,centerZ,aimY){
  }
  return cand;
 }
+function snapEven(v){return 2*Math.round(v/2)}
+function snapOdd(v){return 2*Math.round((v-1)/2)+1}
 function computeWallSpot(kind){
  const a=aimPoint();
  let orient,xc,cz,centerX,centerZ;
  if(a){
-  const xLine=Math.round(a.x-0.5)+0.5,zLine=Math.round(a.z-0.5)+0.5;
+  const xLine=snapOdd(a.x),zLine=snapOdd(a.z);
+  const cX=snapEven(a.x),cZ=snapEven(a.z);
   const dX=Math.abs(a.x-xLine),dZ=Math.abs(a.z-zLine),f=facingDir();
   const useZ=(Math.abs(dX-dZ)<0.05)?Math.abs(f.x)>=Math.abs(f.z):dX<dZ;
-  if(useZ){orient='z';xc=xLine;cz=Math.round(a.z);centerX=xc;centerZ=cz}
-  else{orient='x';xc=Math.round(a.x);cz=zLine;centerX=xc;centerZ=cz}
+  if(useZ){orient='z';xc=xLine;cz=cZ;centerX=xc;centerZ=cz}
+  else{orient='x';xc=cX;cz=zLine;centerX=xc;centerZ=cz}
  }else{
-  const f=facingDir(),px=Math.round(player.pos.x),pz=Math.round(player.pos.z);
-  if(Math.abs(f.x)>=Math.abs(f.z)){orient='z';xc=px+0.5;cz=pz;centerX=xc;centerZ=pz}
-  else{orient='x';xc=px;cz=pz+0.5;centerX=xc;centerZ=cz}
+  const f=facingDir(),px=snapEven(player.pos.x),pz=snapEven(player.pos.z);
+  if(Math.abs(f.x)>=Math.abs(f.z)){orient='z';xc=snapOdd(player.pos.x+f.x);cz=pz;centerX=xc;centerZ=pz}
+  else{orient='x';xc=px;cz=snapOdd(player.pos.z+f.z);centerX=xc;centerZ=cz}
  }
  const aimY=a?a.y:player.pos.y;
  let cand=supportBottom(centerX,centerZ,aimY);
  if(wallOverlapsPlayer({kind,orient,xc,cz,centerX,centerZ,bottom:cand})){
-  if(orient==='z')xc+=xc>=player.pos.x?1:-1;
-  else cz+=cz>=player.pos.z?1:-1;
-  centerX=xc;centerZ=cz;
+  if(orient==='z')centerZ+=(centerZ>=player.pos.z?2:-2);
+  else centerX+=(centerX>=player.pos.x?2:-2);
   cand=supportBottom(centerX,centerZ,aimY);
  }
  const by=groundY(centerX,centerZ);
  let lvl=Math.max(0,Math.round((cand-(by-0.05))/2));
  while(lvl<8&&placedPieces.has(pieceKey('wall',orient,Math.round(xc*2),Math.round(cz*2)+'_'+lvl)))lvl++;
- return {kind,orient,xc,cz,centerX,centerZ,bottom:by-0.05+lvl*2,lvl};
+ return {kind,orient,xc,cz,centerX,centerZ,bottom:cand+lvl*2,lvl};
 }
 function computePanelSpot(kind){
  const a=aimPoint();
  let px,pz,aimY;
- if(a){px=Math.round(a.x);pz=Math.round(a.z);aimY=a.y}
- else{const f=facingDir();px=Math.round(player.pos.x+f.x*1.6);pz=Math.round(player.pos.z+f.z*1.6);aimY=player.pos.y}
+ if(a){px=snapEven(a.x);pz=snapEven(a.z);aimY=a.y}
+ else{const f=facingDir();px=snapEven(player.pos.x+f.x*1.6);pz=snapEven(player.pos.z+f.z*1.6);aimY=player.pos.y}
  if(Math.abs(px-player.pos.x)<0.7&&Math.abs(pz-player.pos.z)<0.7){
-  const f=facingDir();px=Math.round(player.pos.x+f.x*1.6);pz=Math.round(player.pos.z+f.z*1.6);
+  const f=facingDir();px=snapEven(player.pos.x+f.x*1.6);pz=snapEven(player.pos.z+f.z*1.6);
  }
  const gy=groundY(px,pz);
  let base=gy;
@@ -948,15 +950,6 @@ function computePanelSpot(kind){
   }
  }
  let bottom=(kind==='roof'?base+2:base)-0.05;
- for(let guard=0;guard<8;guard++){
-  let clash=false;
-  for(const p of placedPieces.values()){
-   if(p.kind!=='floor'&&p.kind!=='roof'&&p.kind!=='foundation')continue;
-   if(Math.abs(p.centerX-px)>1.05||Math.abs(p.centerZ-pz)>1.05)continue;
-   if(Math.abs(p.bottom-bottom)<1.5){bottom=p.bottom+(p.kind==='foundation'?0.45:2);clash=true;break}
-  }
-  if(!clash)break;
- }
  let lvl=Math.max(0,Math.round((bottom-(gy-0.05))/2));
  while(lvl<8&&placedPieces.has(pieceKey(kind,px,pz,lvl))){lvl++;bottom=gy-0.05+lvl*2}
  return {kind,centerX:px,centerZ:pz,bottom,lvl};
@@ -964,17 +957,42 @@ function computePanelSpot(kind){
 function computeChestSpot(){
  const a=aimPoint();
  let px,pz;
- if(a){px=Math.round(a.x);pz=Math.round(a.z)}
- else{const f=facingDir();px=Math.round(player.pos.x+f.x*1.6);pz=Math.round(player.pos.z+f.z*1.6)}
+ if(a){px=snapEven(a.x);pz=snapEven(a.z)}
+ else{const f=facingDir();px=snapEven(player.pos.x+f.x*1.6);pz=snapEven(player.pos.z+f.z*1.6)}
  if(Math.abs(px-player.pos.x)<0.7&&Math.abs(pz-player.pos.z)<0.7){
-  const f=facingDir();px=Math.round(player.pos.x+f.x*1.6);pz=Math.round(player.pos.z+f.z*1.6);
+  const f=facingDir();px=snapEven(player.pos.x+f.x*1.6);pz=snapEven(player.pos.z+f.z*1.6);
  }
  return {kind:'chest',centerX:px,centerZ:pz,bottom:groundYEx(px,pz,player.pos.y)-0.05};
+}
+function computeRampSpot(kind){
+ const a=aimPoint();
+ let px,pz,aimY;
+ if(a){px=snapEven(a.x);pz=snapEven(a.z);aimY=a.y}
+ else{const f=facingDir();px=snapEven(player.pos.x+f.x*1.6);pz=snapEven(player.pos.z+f.z*1.6);aimY=player.pos.y}
+ if(Math.abs(px-player.pos.x)<0.7&&Math.abs(pz-player.pos.z)<0.7){
+  const f=facingDir();px=snapEven(player.pos.x+f.x*1.6);pz=snapEven(player.pos.z+f.z*1.6);
+ }
+ const f=facingDir();
+ const dir=Math.abs(f.z)>=Math.abs(f.x)?(f.z<0?0:2):(f.x<0?1:3);
+ let base=groundY(px,pz);
+ for(const p of placedPieces.values()){
+  if(p.kind==='wall'||p.kind==='door'||p.kind==='window'||p.kind==='ladder'||p.kind==='chest')continue;
+  const top=pieceTopAt(p,px,pz);
+  if(top!==null&&top<=aimY+1.4)base=Math.max(base,top);
+ }
+ let bottom=base-0.05,lvl=0;
+ while(lvl<8&&placedPieces.has(pieceKey(kind,px,pz,lvl))){lvl++;bottom=base-0.05+lvl*2}
+ const yaw=kind==='ramp'?[0,Math.PI/2,Math.PI,Math.PI*1.5][dir]:[Math.PI,Math.PI*1.5,0,Math.PI/2][dir];
+ return {kind,centerX:px,centerZ:pz,bottom,lvl,yaw};
 }
 function spotFree(s){
  if(Math.abs(s.centerX)>HW-1||Math.abs(s.centerZ)>HW-1)return false;
  if(s.lvl>=8)return false;
- if(s.kind==='wall'||s.kind==='door'||s.kind==='window'||s.kind==='ladder'||s.kind==='stairs'||s.kind==='ramp')return !wallOverlapsPlayer(s);
+ if(s.kind==='stairs'||s.kind==='ramp'){
+  if(Math.abs(s.centerX-player.pos.x)<1.1&&Math.abs(s.centerZ-player.pos.z)<1.1&&player.pos.y>s.bottom-0.6&&player.pos.y<s.bottom+2.2)return false;
+  return true;
+ }
+ if(s.kind==='wall'||s.kind==='door'||s.kind==='window'||s.kind==='ladder')return !wallOverlapsPlayer(s);
  if(s.kind==='chest'&&Math.hypot(s.centerX-player.pos.x,s.centerZ-player.pos.z)<0.7)return false;
  if((s.kind==='floor'||s.kind==='roof')&&Math.hypot(s.centerX-player.pos.x,s.centerZ-player.pos.z)<0.7)return false;
  return true;
@@ -985,13 +1003,15 @@ ghost.visible=false;scene.add(ghost);
 function updateGhost(){
  if(state!=='play'||!player||!buildSel||!BUILDS[buildSel]){ghost.visible=false;ghost.userData.spot=null;return}
  let s;
- if(buildSel==='wall'||buildSel==='door'||buildSel==='window'||buildSel==='ladder'||buildSel==='stairs'||buildSel==='ramp')s=computeWallSpot(buildSel);
+ if(buildSel==='wall'||buildSel==='door'||buildSel==='window'||buildSel==='ladder')s=computeWallSpot(buildSel);
+ else if(buildSel==='stairs'||buildSel==='ramp')s=computeRampSpot(buildSel);
  else if(buildSel==='chest')s=computeChestSpot();
  else s=computePanelSpot(buildSel);
  ghost.visible=true;
  ghost.geometry=GEO[BUILDS[buildSel].ghost];
- ghost.position.set(s.centerX,s.bottom+(s.kind==='wall'||s.kind==='stairs'||s.kind==='ramp'?1:s.kind==='foundation'?0.2:0.1),s.centerZ);
- ghost.rotation.set(0,s.orient==='z'?Math.PI/2:0,0);
+ const oy=s.kind==='wall'?1:s.kind==='foundation'?0.2:(s.kind==='stairs'||s.kind==='ramp')?0.3:0.1;
+ ghost.position.set(s.centerX,s.bottom+oy,s.centerZ);
+ ghost.rotation.set(0,s.yaw!==undefined?s.yaw:(s.orient==='z'?Math.PI/2:0),0);
  const ok=spotFree(s);
  ghostMat.color.setHex(ok?0x7ef29a:0xe05a4a);
  ghost.userData.spot=ok?s:null;
@@ -1001,8 +1021,8 @@ function makePiece(kind,s,tier,extra){
  const mat=new THREE.MeshLambertMaterial({color:TIER[tier].color});
  const g=new THREE.Group();
  g.position.set(s.centerX,s.bottom,s.centerZ);
- if(s.orient==='z')g.rotation.y=Math.PI/2;
- const piece={kind,tier,mat,group:g,meshes:[],
+ g.rotation.y=s.yaw!==undefined?s.yaw:(s.orient==='z'?Math.PI/2:0);
+ const piece={kind,tier,mat,group:g,meshes:[],yaw:s.yaw!==undefined?s.yaw:(s.orient==='z'?Math.PI/2:0),
   cost:Object.assign({wood:0,stone:0,iron:0},extra.cost||{}),
   centerX:s.centerX,centerZ:s.centerZ,bottom:s.bottom,orient:s.orient||'x',
   xc:s.xc,cz:s.cz,lvl:s.lvl||0,lock:extra.lock||null,
@@ -1060,7 +1080,7 @@ function makePiece(kind,s,tier,extra){
  }
  buildsGroup.add(g);
  let key;
- if(kind==='wall'||kind==='door'||kind==='window'||kind==='ladder'||kind==='stairs'||kind==='ramp')key=pieceKey('wall',s.orient,Math.round(s.xc*2),Math.round(s.cz*2)+'_'+s.lvl);
+ if(kind==='wall'||kind==='door'||kind==='window'||kind==='ladder')key=pieceKey('wall',s.orient,Math.round(s.xc*2),Math.round(s.cz*2)+'_'+s.lvl);
  else key=pieceKey(kind,s.centerX,s.centerZ,s.lvl||0);
  if(extra.key)key=extra.key;
  piece.key=key;
@@ -1071,12 +1091,13 @@ function makePiece(kind,s,tier,extra){
 }
 function makePieceFromData(d){
  const s={kind:d.kind,centerX:d.cx,centerZ:d.cz,bottom:d.bottom,orient:d.orient,xc:d.xc,cz:d.zc,lvl:d.lvl||0};
+ if(d.yaw!==undefined)s.yaw=d.yaw;
  const p=makePiece(d.kind,s,d.tier,{key:d.key,lock:d.lock,cost:d.cost,chestItems:d.chest,dmg:d.dmg||0});
  p.pub=!!d.pub;
  return p;
 }
 function pieceData(p){
- return {key:p.key,kind:p.kind,tier:p.tier,cx:p.centerX,cz:p.centerZ,bottom:p.bottom,orient:p.orient,
+ return {key:p.key,kind:p.kind,tier:p.tier,cx:p.centerX,cz:p.centerZ,bottom:p.bottom,orient:p.orient,yaw:p.yaw,
   xc:p.xc,zc:p.cz,lvl:p.lvl,lock:p.lock||null,cost:p.cost,pub:p.pub?1:0,
   chest:p.chest?p.chest.items:null,dmg:p.hpMax-p.hp};
 }
@@ -1914,10 +1935,7 @@ function startGame(){
  document.getElementById('touchUI').classList.toggle('hidden',!mob);
  buildWorld(1000+currentServer*77);
  loadBuilds();
- if(!loadInv()){
-  resetInventory();
-  invAdd('pickaxe',1);invAdd('torch',1);invAdd('wood',12);
- }
+ if(!loadInv()){resetInventory();saveInv();}
  player={pos:new THREE.Vector3(0,groundY(0,0)+0.02,0)};
  vy=0;onGround=true;myHp=100;updateHpBar();
  renderAllSlots();updateHeldItem();renderWheel();
