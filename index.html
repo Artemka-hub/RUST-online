@@ -1798,9 +1798,9 @@ function doQ(){
 // ================= ПАНЕЛИ =================
 function costText(cost){const out=[];for(const k in cost)out.push(cost[k]+' × '+ITEMS[k].name);return out.join(', ')}
 function paintRing(hover){
- const ring=document.getElementById('wheelRing'),N=WHEEL.length,parts=[],act=hover||buildSel;
- for(let i=0;i<N;i++)parts.push((WHEEL[i]===act?'#e05a4a':'#f2ead9')+' '+(i*360/N)+'deg '+((i+1)*360/N)+'deg');
- ring.querySelector('.ring').style.background='conic-gradient('+parts.join(',')+')';
+ const ring=document.getElementById('wheelRing'),N=WHEEL.length,act=hover||buildSel;
+ const j=Math.max(0,WHEEL.indexOf(act)),span=360/N-6,c=j*360/N;
+ ring.querySelector('.ring').style.background='conic-gradient(from '+(c-span/2)+'deg, #e05a4a 0deg '+span+'deg, #f2ead9 '+span+'deg 360deg)';
 }
 function renderWheel(){
  const ring=document.getElementById('wheelRing'),N=WHEEL.length;
