@@ -140,7 +140,7 @@ button:hover{filter:brightness(1.15)}
     <div class="invTitle">Строительство</div>
     <div id="buildList"></div>
     <button id="buildClose">Закрыть</button>
-    <div class="invHint">Выбери постройку и закрой меню — появится зелёный призрак, ПКМ (или ▣) ставит постройку. Обшивка: выбери «Обшить камнем/железом», наведи прицел на постройку, ПКМ. Дверь и сундук — код замка по Q.</div>
+    <div class="invHint">Выбери постройку и закрой меню — появится зелёный призрак, ПКМ (или ▣) ставит постройку. Привязка автоматическая: стены встают на стены и перекрытия, полы и крыши — на стены и полы под ними. Обшивка: выбери «Обшить камнем/железом», наведи прицел на постройку, ПКМ. Дверь и сундук — код замка по Q.</div>
   </div>
 </div>
 
@@ -812,40 +812,68 @@ const BUILDS={
 };
 function pieceKey(kind,a,b,c){return kind+'|'+a+'|'+b+'|'+c}
 function facingDir(){return new THREE.Vector3(-Math.sin(camYaw),0,-Math.cos(camYaw))}
+function wallOverlapsPlayer(s){
+ const py=player.pos.y;
+ if(py+1.6<s.bottom+0.15||py>s.bottom+1.95)return false;
+ let d,along;
+ if(s.orient==='z'){d=Math.abs(player.pos.x-s.xc);along=Math.abs(player.pos.z-s.centerZ)}
+ else{d=Math.abs(player.pos.z-s.cz);along=Math.abs(player.pos.x-s.centerX)}
+ return d<0.45&&along<1.05;
+}
 function computeWallSpot(){
  const f=facingDir();
  const px=Math.round(player.pos.x),pz=Math.round(player.pos.z);
- let orient,xc,cz,centerX,centerZ;
+ let orient,xc,cz,centerX,centerZ,dir;
  if(Math.abs(f.x)>=Math.abs(f.z)){
-  orient='z';
-  const dir=f.x>=0?1:-1;
+  orient='z';dir=f.x>=0?1:-1;
   xc=px+dir*0.5;cz=pz;centerX=xc;centerZ=pz;
  }else{
-  orient='x';
-  const dir=f.z>=0?1:-1;
+  orient='x';dir=f.z>=0?1:-1;
   xc=px;cz=pz+dir*0.5;centerX=px;centerZ=cz;
  }
- const by=groundY(centerX,centerZ);
- let lvl=0;
- for(let k=0;k<4;k++){
-  if(placedPieces.has(pieceKey('wall',orient,Math.round(xc*2),Math.round(cz*2)+'_'+k)))lvl=k+1;else break;
+ // опора: перекрытие рядом на уровне ног — стена прирастает к нему
+ let cand=groundY(centerX,centerZ)-0.05;
+ for(const p of placedPieces.values()){
+  if(p.kind!=='floor'&&p.kind!=='roof')continue;
+  if(Math.abs(p.centerX-centerX)>1.05||Math.abs(p.centerZ-centerZ)>1.05)continue;
+  if(p.bottom+0.2<=player.pos.y+0.62)cand=Math.max(cand,p.bottom+0.05);
  }
+ // если кромка попала в игрока — сдвигаем на клетку дальше по взгляду
+ if(wallOverlapsPlayer({kind:'wall',orient,xc,cz,centerX,centerZ,bottom:cand})){
+  if(orient==='z'){xc=px+dir*1.5;centerX=xc}
+  else{cz=pz+dir*1.5;centerZ=cz}
+ }
+ const by=groundY(centerX,centerZ);
+ let lvl=Math.max(0,Math.round((cand-(by-0.05))/2));
+ while(lvl<6&&placedPieces.has(pieceKey('wall',orient,Math.round(xc*2),Math.round(cz*2)+'_'+lvl)))lvl++;
  return {kind:'wall',orient,xc,cz,centerX,centerZ,bottom:by-0.05+lvl*2,lvl};
 }
 function computePanelSpot(kind){
  const f=facingDir();
  let px=Math.round(player.pos.x+f.x*1.6),pz=Math.round(player.pos.z+f.z*1.6);
  if(Math.abs(px-player.pos.x)<0.7&&Math.abs(pz-player.pos.z)<0.7){px=Math.round(player.pos.x+f.x*2.6);pz=Math.round(player.pos.z+f.z*2.6)}
- let base=groundY(px,pz);
+ const gy=groundY(px,pz);
+ let base=gy;
  for(const p of placedPieces.values()){
-  if(p.kind!=='wall')continue;
-  if(Math.abs(p.centerX-px)<1.05&&Math.abs(p.centerZ-pz)<1.05)base=Math.max(base,p.bottom+2);
+  if(p.kind==='wall'){
+   if(Math.abs(p.centerX-px)<1.05&&Math.abs(p.centerZ-pz)<1.05&&p.bottom+2<=player.pos.y+2.75)base=Math.max(base,p.bottom+2);
+  }else if(p.kind==='floor'||p.kind==='roof'){
+   if(Math.abs(p.centerX-px)<1.05&&Math.abs(p.centerZ-pz)<1.05&&p.bottom+0.2<=player.pos.y+2.75)base=Math.max(base,p.bottom+0.2);
+  }
  }
- let lvl=0;
- for(let k=0;k<3;k++){
-  if(placedPieces.has(pieceKey(kind,px,pz,k)))lvl=k+1;else break;
+ let bottom=(kind==='roof'?base+2:base)-0.05;
+ // при наложении на существующее перекрытие — пристаём сверху
+ for(let guard=0;guard<8;guard++){
+  let clash=false;
+  for(const p of placedPieces.values()){
+   if(p.kind!=='floor'&&p.kind!=='roof')continue;
+   if(Math.abs(p.centerX-px)>1.05||Math.abs(p.centerZ-pz)>1.05)continue;
+   if(Math.abs(p.bottom-bottom)<1.5){bottom=p.bottom+2;clash=true;break}
+  }
+  if(!clash)break;
  }
- const bottom=(kind==='roof'?base+2:base)-0.05+lvl*2;
+ let lvl=Math.max(0,Math.round((bottom-(gy-0.05))/2));
+ while(lvl<6&&placedPieces.has(pieceKey(kind,px,pz,lvl))){lvl++;bottom=gy-0.05+lvl*2}
  return {kind,centerX:px,centerZ:pz,bottom,lvl};
 }
 function computeChestSpot(){
@@ -856,8 +884,8 @@ function computeChestSpot(){
 }
 function spotFree(s){
  if(Math.abs(s.centerX)>HW-1||Math.abs(s.centerZ)>HW-1)return false;
- if((s.kind==='wall'||s.kind==='ladder')&&s.lvl>=4)return false;
- if((s.kind==='floor'||s.kind==='roof')&&s.lvl>=3)return false;
+ if(s.lvl>=6)return false;
+ if(s.kind==='wall'||s.kind==='ladder')return !wallOverlapsPlayer(s);
  if(Math.hypot(s.centerX-player.pos.x,s.centerZ-player.pos.z)<0.7)return false;
  return true;
 }
@@ -934,7 +962,7 @@ function makePiece(kind,s,tier,extra){
  }
  buildsGroup.add(g);
  let key;
- if(kind==='wall')key=pieceKey('wall',s.orient,Math.round(s.xc*2),Math.round(s.cz*2)+'_'+s.lvl);
+ if(kind==='wall'||kind==='door'||kind==='window'||kind==='ladder')key=pieceKey('wall',s.orient,Math.round(s.xc*2),Math.round(s.cz*2)+'_'+s.lvl);
  else key=pieceKey(kind,s.centerX,s.centerZ,s.lvl||0);
  if(extra.key)key=extra.key;
  piece.key=key;
@@ -962,7 +990,18 @@ function saveBuilds(){
 function loadBuilds(){
  try{
   const arr=JSON.parse(localStorage.getItem('rust_builds_s'+currentServer)||'[]');
-  if(Array.isArray(arr))for(const d of arr)if(d&&d.kind)makePieceFromData(d);
+  if(Array.isArray(arr))for(const d of arr){
+   if(!d||!d.kind)continue;
+   // старые двери/окна/лестницы переводим на общий слот стены
+   if(d.kind==='door'||d.kind==='window'||d.kind==='ladder'){
+    if(String(d.key||'').indexOf(d.kind+'|')===0){
+     const nk=pieceKey('wall',d.orient,Math.round((d.xc||0)*2),Math.round((d.zc||0)*2)+'_'+(d.lvl||0));
+     if(placedPieces.has(nk))continue;
+     d.key=nk;
+    }
+   }
+   makePieceFromData(d);
+  }
  }catch(e){}
 }
 function removePiece(p,fromNet){
