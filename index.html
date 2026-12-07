@@ -809,7 +809,9 @@ function disposeWorld(){
   worldGroup.traverse(o=>{if(o.dispose)o.dispose()});
   worldGroup=null;
  }
- for(const [,p] of placedPieces){scene.remove(p.group);p.mat.dispose()}
+ for(const [,p] of placedPieces){buildsGroup.remove(p.group);p.mat.dispose()}
+ placedPieces.clear();
+ while(buildsGroup.children.length)buildsGroup.remove(buildsGroup.children[0]);
  placedPieces.clear();
  for(const d of droppedItems){scene.remove(d);d.material.dispose()}
  droppedItems.length=0;
@@ -1103,7 +1105,7 @@ function loadBuilds(){
 }
 function removePiece(p,fromNet){
  if(placedPieces.get(p.key)===p)placedPieces.delete(p.key);
- scene.remove(p.group);
+ buildsGroup.remove(p.group);
  p.mat.dispose();
  burst(p.group.position.clone().add(new THREE.Vector3(0,1,0)),TIER[p.tier].color,10);
  if(!fromNet){
@@ -1751,6 +1753,7 @@ function netTick(){
 }
 setInterval(netTick,300);
 setInterval(()=>{if(state==='play')saveInv()},3000);
+setInterval(()=>{if(state==='play')saveBuilds()},10000);
 function updateRemotes(dt){
  for(const [,r] of remotes){
   r.pos.x+=(r.tx-r.pos.x)*Math.min(1,dt*8);
@@ -1863,7 +1866,7 @@ function exitToMenu(){
  menuGroup.visible=true;
  setPreview();
  state='menu';
- renderServerList();
+ renderServerList();syncOverlay();
  if(document.pointerLockElement)document.exitPointerLock();
 }
 
@@ -1911,10 +1914,10 @@ function startGame(){
  document.getElementById('touchUI').classList.toggle('hidden',!mob);
  buildWorld(1000+currentServer*77);
  loadBuilds();
- if(!loadInv())resetInventory();
- if(invCount('pickaxe')<1)invAdd('pickaxe',1);
- if(invCount('torch')<1)invAdd('torch',1);
- if(invCount('wood')<4)invAdd('wood',12);
+ if(!loadInv()){
+  resetInventory();
+  invAdd('pickaxe',1);invAdd('torch',1);invAdd('wood',12);
+ }
  player={pos:new THREE.Vector3(0,groundY(0,0)+0.02,0)};
  vy=0;onGround=true;myHp=100;updateHpBar();
  renderAllSlots();updateHeldItem();renderWheel();
