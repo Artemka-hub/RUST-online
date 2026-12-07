@@ -48,7 +48,7 @@ button:hover{filter:brightness(1.15)}
 .pop{position:absolute;white-space:nowrap;font-weight:700;font-size:16px;color:#ffe08a;text-shadow:0 1px 3px #000;animation:popUp 1.1s ease-out forwards}
 .pop.red{color:#ff8a7a}
 @keyframes popUp{0%{opacity:0;transform:translateY(10px)}20%{opacity:1}100%{opacity:0;transform:translateY(-46px)}}
-#invPanel,#buildPanel,#chestPanel,#codePanel{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(5,8,14,.55)}
+#invPanel,#chestPanel,#codePanel{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(5,8,14,.55)}
 .invBox{background:#1d2330;border:1px solid #39445f;border-radius:16px;padding:20px 24px;max-height:92vh;overflow:auto}
 .invTitle{font-size:14px;color:#9db2d6;margin:8px 0 6px}
 #invGrid,#chestGrid,#invGridC{display:grid;grid-template-columns:repeat(5,52px);gap:5px}
@@ -90,6 +90,20 @@ button:hover{filter:brightness(1.15)}
 #keysHelp{position:fixed;left:14px;bottom:14px;z-index:10;background:rgba(10,14,24,.72);border:1px solid #2e3b57;border-radius:12px;padding:9px 13px;font-size:12px;color:#cfe0f7;line-height:1.75;pointer-events:none;max-width:290px}
 #keysHelp b{color:#cd6f3f}
 #keysHelp .kt{font-weight:700;color:#9db2d6;font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px}
+#buildWheel{position:fixed;inset:0;z-index:22;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:rgba(5,8,14,.35)}
+#wheelRing{position:relative;width:min(78vmin,470px);height:min(78vmin,470px)}
+#wheelRing .ring{position:absolute;inset:0;border-radius:50%;-webkit-mask:radial-gradient(closest-side,transparent 42%,#000 43%);mask:radial-gradient(closest-side,transparent 42%,#000 43%);box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.wseg{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#a03a28}
+.wseg svg{width:36px;height:36px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.wseg:hover{color:#c92a1a}
+.wseg.sel{color:#7a1408}
+#wheelCenter{position:absolute;left:50%;top:50%;width:46%;height:46%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.75)}
+#wheelCenter svg{width:56px;height:56px;stroke:#e05a4a;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px}
+#wcName{font-size:20px;font-weight:700}
+#wcCost{font-size:13px;color:#ffd6c9;margin-top:3px}
+.wheelUp{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.wheelUp button{background:#5a6b52;font-size:13px;padding:8px 14px}
+@media (pointer:coarse){.wseg{width:46px;height:46px;margin:-23px}.wseg svg{width:28px;height:28px}}
 @media (pointer:coarse){.slot{width:44px;height:44px}#invGrid,#chestGrid,#invGridC{grid-template-columns:repeat(5,44px)}#invHotbar,#invHotbarC{grid-template-columns:repeat(10,44px)}}
 </style>
 </head>
@@ -135,12 +149,15 @@ button:hover{filter:brightness(1.15)}
   </div>
 </div>
 
-<div id="buildPanel" class="hidden">
-  <div class="invBox">
-    <div class="invTitle">Строительство</div>
-    <div id="buildList"></div>
-    <button id="buildClose">Закрыть</button>
-    <div class="invHint">Выбери постройку и закрой меню — появится зелёный призрак, ПКМ (или ▣) ставит постройку. Привязка автоматическая: стены встают на стены и перекрытия, полы и крыши — на стены и полы под ними. Обшивка: выбери «Обшить камнем/железом», наведи прицел на постройку, ПКМ. Дверь и сундук — код замка по Q.</div>
+<div id="buildWheel" class="hidden">
+  <div id="wheelRing">
+    <div class="ring"></div>
+    <div id="wheelCenter"><div id="wcIcon"></div><div id="wcName"></div><div id="wcCost"></div></div>
+  </div>
+  <div class="wheelUp">
+    <button id="upStoneBtn">Обшить камнем (3 камня)</button>
+    <button id="upIronBtn">Обшить железом (2 железа)</button>
+    <button id="buildClose">Закрыть · Esc</button>
   </div>
 </div>
 
@@ -321,6 +338,8 @@ const GEO={
  ladderRail:roundedBox(0.09,2,0.14,0.03),
  ladderRung:roundedBox(0.62,0.08,0.09,0.03),
  ladderGhost:roundedBox(0.7,2,0.12,0.04),
+ foundation:roundedBox(2,0.4,2,0.06),
+ step:roundedBox(2,0.5,0.5,0.06),
 };
 const MAT={
  block:new THREE.MeshLambertMaterial({color:0xffffff}),
@@ -600,10 +619,10 @@ function groundY(wx,wz){return heightAt(wx,wz)+0.5}
 function groundYEx(wx,wz,curY){
  let g=groundY(wx,wz);
  for(const p of placedPieces.values()){
-  if(p.kind!=='floor'&&p.kind!=='roof')continue;
-  if(Math.abs(wx-p.centerX)>1.1||Math.abs(wz-p.centerZ)>1.1)continue;
-  const top=p.bottom+0.2;
-  if(curY>=top-0.4&&top>g)g=top;
+  if(p.kind==='wall'||p.kind==='door'||p.kind==='window'||p.kind==='ladder'||p.kind==='chest')continue;
+  const top=pieceTopAt(p,wx,wz);
+  if(top===null)continue;
+  if(curY>=top-0.6&&top>g)g=top;
  }
  return g;
 }
@@ -803,13 +822,16 @@ const placedPieces=new Map();
 const buildsGroup=new THREE.Group();scene.add(buildsGroup);
 const TIER={wood:{color:0xa9743c,hp:100},stone:{color:0x9aa0a8,hp:250},iron:{color:0x9aa3ad,hp:500}};
 const BUILDS={
+ foundation:{name:'Фундамент',cost:{wood:10},ghost:'foundation'},
  wall:{name:'Стена',cost:{wood:4},ghost:'wall'},
  door:{name:'Стена с дверью',cost:{wood:4},ghost:'wall'},
  window:{name:'Стена с окном',cost:{wood:3},ghost:'wall'},
  floor:{name:'Пол',cost:{wood:4},ghost:'panel'},
  roof:{name:'Крыша',cost:{wood:4},ghost:'panel'},
- chest:{name:'Сундук',cost:{wood:6},ghost:'chestBody'},
+ stairs:{name:'Ступени',cost:{wood:6},ghost:'panel'},
+ ramp:{name:'Пандус',cost:{wood:6},ghost:'panel'},
  ladder:{name:'Лестница',cost:{wood:4},ghost:'ladderGhost'},
+ chest:{name:'Сундук',cost:{wood:6},ghost:'chestBody'},
 };
 function pieceKey(kind,a,b,c){return kind+'|'+a+'|'+b+'|'+c}
 function facingDir(){return new THREE.Vector3(-Math.sin(camYaw),0,-Math.cos(camYaw))}
@@ -821,73 +843,138 @@ function wallOverlapsPlayer(s){
  else{d=Math.abs(player.pos.z-s.cz);along=Math.abs(player.pos.x-s.centerX)}
  return d<0.45&&along<1.05;
 }
-function computeWallSpot(){
- const f=facingDir();
- const px=Math.round(player.pos.x),pz=Math.round(player.pos.z);
- let orient,xc,cz,centerX,centerZ,dir;
- if(Math.abs(f.x)>=Math.abs(f.z)){
-  orient='z';dir=f.x>=0?1:-1;
-  xc=px+dir*0.5;cz=pz;centerX=xc;centerZ=pz;
- }else{
-  orient='x';dir=f.z>=0?1:-1;
-  xc=px;cz=pz+dir*0.5;centerX=px;centerZ=cz;
+// ===== РАДИАЛЬНОЕ МЕНЮ И СВОБОДНАЯ УСТАНОВКА =====
+const WHEEL=['foundation','wall','door','window','floor','roof','stairs','ramp','ladder','chest'];
+const BUILD_ICONS={
+ foundation:'<svg viewBox="0 0 24 24"><rect x="3" y="15" width="18" height="5"/><rect x="6" y="11" width="12" height="3"/></svg>',
+ wall:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16"/><path d="M4 10h16M4 15h16M10 4v6M15 10v5"/></svg>',
+ door:'<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18"/><path d="M8 21V9h8v12"/><circle cx="14" cy="15" r=".9"/></svg>',
+ window:'<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18"/><rect x="7" y="7" width="10" height="8"/></svg>',
+ floor:'<svg viewBox="0 0 24 24"><path d="M12 8l9 4.5-9 4.5-9-4.5z"/></svg>',
+ roof:'<svg viewBox="0 0 24 24"><path d="M2 17L16 8l6 4-14 9z"/></svg>',
+ stairs:'<svg viewBox="0 0 24 24"><path d="M3 20h5v-4h4v-4h4V8h5"/></svg>',
+ ramp:'<svg viewBox="0 0 24 24"><path d="M2 20L20 5h2v15z"/></svg>',
+ ladder:'<svg viewBox="0 0 24 24"><path d="M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8"/></svg>',
+ chest:'<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="11"/><path d="M3 12h18M10 12v3h4v-3"/></svg>'
+};
+function aimPoint(){
+ const dir=forwardDir();
+ ray.set(camera.position,dir);ray.far=9;
+ const list=[];
+ for(const [,p] of placedPieces)for(const m of p.meshes)if(m&&!m.removed&&m.parent)list.push(m);
+ const hits=ray.intersectObjects(list,false);
+ if(hits.length){const h=hits[0];return {x:h.point.x,y:h.point.y,z:h.point.z}}
+ for(let t=1;t<=9;t+=0.5){
+  const x=camera.position.x+dir.x*t,y=camera.position.y+dir.y*t,z=camera.position.z+dir.z*t;
+  if(y<=groundY(x,z))return {x,y:groundY(x,z),z};
  }
- // опора: перекрытие рядом на уровне ног — стена прирастает к нему
+ return null;
+}
+function pieceLocal(p,wx,wz){
+ let dx=wx-p.centerX,dz=wz-p.centerZ;
+ if(p.orient==='z'){const t=dx;dx=-dz;dz=t}
+ return [dx,dz];
+}
+function pieceTopAt(p,wx,wz){
+ if(p.kind==='floor'||p.kind==='roof')return (Math.abs(wx-p.centerX)<1.05&&Math.abs(wz-p.centerZ)<1.05)?p.bottom+0.2:null;
+ if(p.kind==='foundation')return (Math.abs(wx-p.centerX)<1.05&&Math.abs(wz-p.centerZ)<1.05)?p.bottom+0.4:null;
+ if(p.kind==='stairs'){
+  const l=pieceLocal(p,wx,wz);
+  if(Math.abs(l[0])>1.05)return null;
+  const i=Math.floor((l[1]+1)/0.5);
+  return (i>=0&&i<4)?p.bottom+(i+1)*0.5:null;
+ }
+ if(p.kind==='ramp'){
+  const l=pieceLocal(p,wx,wz);
+  if(Math.abs(l[0])>1.05||Math.abs(l[1])>1.05)return null;
+  return p.bottom+0.2+((1-l[1])/2)*1.8;
+ }
+ return null;
+}
+function supportBottom(centerX,centerZ,aimY){
  let cand=groundY(centerX,centerZ)-0.05;
  for(const p of placedPieces.values()){
-  if(p.kind!=='floor'&&p.kind!=='roof')continue;
-  if(Math.abs(p.centerX-centerX)>1.05||Math.abs(p.centerZ-centerZ)>1.05)continue;
-  if(p.bottom+0.2<=player.pos.y+0.62)cand=Math.max(cand,p.bottom+0.05);
+  if(p.kind==='wall'||p.kind==='door'||p.kind==='window'||p.kind==='ladder'||p.kind==='chest')continue;
+  const top=pieceTopAt(p,centerX,centerZ);
+  if(top!==null&&top<=aimY+0.7)cand=Math.max(cand,top);
  }
- // если кромка попала в игрока — сдвигаем на клетку дальше по взгляду
- if(wallOverlapsPlayer({kind:'wall',orient,xc,cz,centerX,centerZ,bottom:cand})){
-  if(orient==='z'){xc=px+dir*1.5;centerX=xc}
-  else{cz=pz+dir*1.5;centerZ=cz}
+ return cand;
+}
+function computeWallSpot(kind){
+ const a=aimPoint();
+ let orient,xc,cz,centerX,centerZ;
+ if(a){
+  const xLine=Math.round(a.x-0.5)+0.5,zLine=Math.round(a.z-0.5)+0.5;
+  const dX=Math.abs(a.x-xLine),dZ=Math.abs(a.z-zLine),f=facingDir();
+  const useZ=(Math.abs(dX-dZ)<0.05)?Math.abs(f.x)>=Math.abs(f.z):dX<dZ;
+  if(useZ){orient='z';xc=xLine;cz=Math.round(a.z);centerX=xc;centerZ=cz}
+  else{orient='x';xc=Math.round(a.x);cz=zLine;centerX=xc;centerZ=cz}
+ }else{
+  const f=facingDir(),px=Math.round(player.pos.x),pz=Math.round(player.pos.z);
+  if(Math.abs(f.x)>=Math.abs(f.z)){orient='z';xc=px+0.5;cz=pz;centerX=xc;centerZ=pz}
+  else{orient='x';xc=px;cz=pz+0.5;centerX=xc;centerZ=cz}
+ }
+ const aimY=a?a.y:player.pos.y;
+ let cand=supportBottom(centerX,centerZ,aimY);
+ if(wallOverlapsPlayer({kind,orient,xc,cz,centerX,centerZ,bottom:cand})){
+  if(orient==='z')xc+=xc>=player.pos.x?1:-1;
+  else cz+=cz>=player.pos.z?1:-1;
+  centerX=xc;centerZ=cz;
+  cand=supportBottom(centerX,centerZ,aimY);
  }
  const by=groundY(centerX,centerZ);
  let lvl=Math.max(0,Math.round((cand-(by-0.05))/2));
- while(lvl<6&&placedPieces.has(pieceKey('wall',orient,Math.round(xc*2),Math.round(cz*2)+'_'+lvl)))lvl++;
- return {kind:'wall',orient,xc,cz,centerX,centerZ,bottom:by-0.05+lvl*2,lvl};
+ while(lvl<8&&placedPieces.has(pieceKey('wall',orient,Math.round(xc*2),Math.round(cz*2)+'_'+lvl)))lvl++;
+ return {kind,orient,xc,cz,centerX,centerZ,bottom:by-0.05+lvl*2,lvl};
 }
 function computePanelSpot(kind){
- const f=facingDir();
- let px=Math.round(player.pos.x+f.x*1.6),pz=Math.round(player.pos.z+f.z*1.6);
- if(Math.abs(px-player.pos.x)<0.7&&Math.abs(pz-player.pos.z)<0.7){px=Math.round(player.pos.x+f.x*2.6);pz=Math.round(player.pos.z+f.z*2.6)}
+ const a=aimPoint();
+ let px,pz,aimY;
+ if(a){px=Math.round(a.x);pz=Math.round(a.z);aimY=a.y}
+ else{const f=facingDir();px=Math.round(player.pos.x+f.x*1.6);pz=Math.round(player.pos.z+f.z*1.6);aimY=player.pos.y}
+ if(Math.abs(px-player.pos.x)<0.7&&Math.abs(pz-player.pos.z)<0.7){
+  const f=facingDir();px=Math.round(player.pos.x+f.x*1.6);pz=Math.round(player.pos.z+f.z*1.6);
+ }
  const gy=groundY(px,pz);
  let base=gy;
  for(const p of placedPieces.values()){
-  if(p.kind==='wall'){
-   if(Math.abs(p.centerX-px)<1.05&&Math.abs(p.centerZ-pz)<1.05&&p.bottom+2<=player.pos.y+2.75)base=Math.max(base,p.bottom+2);
-  }else if(p.kind==='floor'||p.kind==='roof'){
-   if(Math.abs(p.centerX-px)<1.05&&Math.abs(p.centerZ-pz)<1.05&&p.bottom+0.2<=player.pos.y+2.75)base=Math.max(base,p.bottom+0.2);
+  if(p.kind==='wall'||p.kind==='door'||p.kind==='window'){
+   if(Math.abs(p.centerX-px)<1.05&&Math.abs(p.centerZ-pz)<1.05&&p.bottom+2<=aimY+2.9)base=Math.max(base,p.bottom+2);
+  }else if(p.kind!=='ladder'&&p.kind!=='chest'){
+   const top=pieceTopAt(p,px,pz);
+   if(top!==null&&top<=aimY+1.4)base=Math.max(base,top);
   }
  }
  let bottom=(kind==='roof'?base+2:base)-0.05;
- // при наложении на существующее перекрытие — пристаём сверху
  for(let guard=0;guard<8;guard++){
   let clash=false;
   for(const p of placedPieces.values()){
-   if(p.kind!=='floor'&&p.kind!=='roof')continue;
+   if(p.kind!=='floor'&&p.kind!=='roof'&&p.kind!=='foundation')continue;
    if(Math.abs(p.centerX-px)>1.05||Math.abs(p.centerZ-pz)>1.05)continue;
-   if(Math.abs(p.bottom-bottom)<1.5){bottom=p.bottom+2;clash=true;break}
+   if(Math.abs(p.bottom-bottom)<1.5){bottom=p.bottom+(p.kind==='foundation'?0.45:2);clash=true;break}
   }
   if(!clash)break;
  }
  let lvl=Math.max(0,Math.round((bottom-(gy-0.05))/2));
- while(lvl<6&&placedPieces.has(pieceKey(kind,px,pz,lvl))){lvl++;bottom=gy-0.05+lvl*2}
+ while(lvl<8&&placedPieces.has(pieceKey(kind,px,pz,lvl))){lvl++;bottom=gy-0.05+lvl*2}
  return {kind,centerX:px,centerZ:pz,bottom,lvl};
 }
 function computeChestSpot(){
- const f=facingDir();
- let px=Math.round(player.pos.x+f.x*1.6),pz=Math.round(player.pos.z+f.z*1.6);
- if(Math.abs(px-player.pos.x)<0.7&&Math.abs(pz-player.pos.z)<0.7){px=Math.round(player.pos.x+f.x*2.6);pz=Math.round(player.pos.z+f.z*2.6)}
+ const a=aimPoint();
+ let px,pz;
+ if(a){px=Math.round(a.x);pz=Math.round(a.z)}
+ else{const f=facingDir();px=Math.round(player.pos.x+f.x*1.6);pz=Math.round(player.pos.z+f.z*1.6)}
+ if(Math.abs(px-player.pos.x)<0.7&&Math.abs(pz-player.pos.z)<0.7){
+  const f=facingDir();px=Math.round(player.pos.x+f.x*1.6);pz=Math.round(player.pos.z+f.z*1.6);
+ }
  return {kind:'chest',centerX:px,centerZ:pz,bottom:groundYEx(px,pz,player.pos.y)-0.05};
 }
 function spotFree(s){
  if(Math.abs(s.centerX)>HW-1||Math.abs(s.centerZ)>HW-1)return false;
- if(s.lvl>=6)return false;
- if(s.kind==='wall'||s.kind==='ladder')return !wallOverlapsPlayer(s);
- if(Math.hypot(s.centerX-player.pos.x,s.centerZ-player.pos.z)<0.7)return false;
+ if(s.lvl>=8)return false;
+ if(s.kind==='wall'||s.kind==='door'||s.kind==='window'||s.kind==='ladder'||s.kind==='stairs'||s.kind==='ramp')return !wallOverlapsPlayer(s);
+ if(s.kind==='chest'&&Math.hypot(s.centerX-player.pos.x,s.centerZ-player.pos.z)<0.7)return false;
+ if((s.kind==='floor'||s.kind==='roof')&&Math.hypot(s.centerX-player.pos.x,s.centerZ-player.pos.z)<0.7)return false;
  return true;
 }
 const ghostMat=new THREE.MeshBasicMaterial({color:0x7ef29a,transparent:true,opacity:0.35,depthWrite:false});
@@ -896,12 +983,12 @@ ghost.visible=false;scene.add(ghost);
 function updateGhost(){
  if(state!=='play'||!player||!buildSel||!BUILDS[buildSel]){ghost.visible=false;ghost.userData.spot=null;return}
  let s;
- if(buildSel==='wall'||buildSel==='door'||buildSel==='window'||buildSel==='ladder')s=computeWallSpot();
+ if(buildSel==='wall'||buildSel==='door'||buildSel==='window'||buildSel==='ladder'||buildSel==='stairs'||buildSel==='ramp')s=computeWallSpot(buildSel);
  else if(buildSel==='chest')s=computeChestSpot();
  else s=computePanelSpot(buildSel);
  ghost.visible=true;
  ghost.geometry=GEO[BUILDS[buildSel].ghost];
- ghost.position.set(s.centerX,s.bottom+(s.kind==='wall'?1:0.1),s.centerZ);
+ ghost.position.set(s.centerX,s.bottom+(s.kind==='wall'||s.kind==='stairs'||s.kind==='ramp'?1:s.kind==='foundation'?0.2:0.1),s.centerZ);
  ghost.rotation.set(0,s.orient==='z'?Math.PI/2:0,0);
  const ok=spotFree(s);
  ghostMat.color.setHex(ok?0x7ef29a:0xe05a4a);
@@ -951,6 +1038,14 @@ function makePiece(kind,s,tier,extra){
   for(let rr=0;rr<5;rr++)part(GEO.ladderRung,0,0.25+rr*0.4,0);
  }else if(kind==='floor'||kind==='roof'){
   part(GEO.panel,0,0.1,0);
+ }else if(kind==='foundation'){
+  part(GEO.foundation,0,0.2,0);
+ }else if(kind==='stairs'){
+  for(let i=0;i<4;i++)part(GEO.step,0,0.25+i*0.5,-0.75+i*0.5);
+ }else if(kind==='ramp'){
+  const m=new THREE.Mesh(GEO.panel,mat);
+  m.rotation.x=-Math.PI/4;m.scale.z=1.4142;m.position.set(0,1,0);
+  m.userData.owner=piece;g.add(m);piece.meshes.push(m);
  }else if(kind==='chest'){
   part(GEO.chestBody,0,0.275,0);
   const lid=new THREE.Mesh(GEO.chestLid,mat);
@@ -963,11 +1058,12 @@ function makePiece(kind,s,tier,extra){
  }
  buildsGroup.add(g);
  let key;
- if(kind==='wall'||kind==='door'||kind==='window'||kind==='ladder')key=pieceKey('wall',s.orient,Math.round(s.xc*2),Math.round(s.cz*2)+'_'+s.lvl);
+ if(kind==='wall'||kind==='door'||kind==='window'||kind==='ladder'||kind==='stairs'||kind==='ramp')key=pieceKey('wall',s.orient,Math.round(s.xc*2),Math.round(s.cz*2)+'_'+s.lvl);
  else key=pieceKey(kind,s.centerX,s.centerZ,s.lvl||0);
  if(extra.key)key=extra.key;
  piece.key=key;
  piece.pub=false;
+ if(placedPieces.has(key))key=pieceKey(kind,s.centerX,s.centerZ,'#'+(++dropSeq));
  placedPieces.set(key,piece);
  return piece;
 }
@@ -1527,7 +1623,7 @@ try{
 function blockedByPieces(nx,nz,y){
  const now=performance.now();
  for(const [,p] of placedPieces){
-  if(p.kind==='ladder'||p.kind==='floor'||p.kind==='roof')continue;
+  if(p.kind==='ladder'||p.kind==='floor'||p.kind==='roof'||p.kind==='foundation'||p.kind==='stairs'||p.kind==='ramp')continue;
   if(p.kind==='door'&&p.door.openUntil>now)continue;
   if(p.kind==='chest'){
    if(Math.abs(nx-p.centerX)<0.62&&Math.abs(nz-p.centerZ)<0.62&&y<p.bottom+0.55&&y+1.6>p.bottom)return true;
@@ -1701,30 +1797,47 @@ function doQ(){
 
 // ================= ПАНЕЛИ =================
 function costText(cost){const out=[];for(const k in cost)out.push(cost[k]+' × '+ITEMS[k].name);return out.join(', ')}
-function renderBuildList(){
- const el=document.getElementById('buildList');el.innerHTML='';
- const mk=(label,sel,cls)=>{
-  const b=document.createElement('button');
-  b.textContent=label;if(cls)b.className=cls;
-  if(sel)b.classList.add('sel');
-  b.onclick=()=>{buildSel=sel;renderBuildList();ensureAudio();beep(600,0.05,'square',0.05)};
-  el.appendChild(b);
- };
- for(const k in BUILDS)mk(BUILDS[k].name+' — '+costText(BUILDS[k].cost),buildSel===k);
- const sep=document.createElement('div');sep.className='sep';el.appendChild(sep);
- mk('Обшить камнем (3 камня)','upStone','up');
- mk('Обшить железом (2 железа)','upIron','up');
+function renderWheel(){
+ const ring=document.getElementById('wheelRing'),N=WHEEL.length;
+ if(!ring.dataset.built){
+  ring.dataset.built='1';
+  WHEEL.forEach(k=>{
+   const el=document.createElement('div');
+   el.className='wseg';el.dataset.k=k;el.innerHTML=BUILD_ICONS[k];
+   el.onclick=()=>{buildSel=k;ensureAudio();beep(600,0.05,'square',0.05);resume()};
+   ring.appendChild(el);
+  });
+ }
+ const R=ring.clientWidth*0.36;
+ for(const el of ring.querySelectorAll('.wseg')){
+  const i=WHEEL.indexOf(el.dataset.k),a=i*360/N;
+  el.classList.toggle('sel',el.dataset.k===buildSel);
+  el.style.transform='rotate('+a+'deg) translateY(-'+R+'px) rotate('+(-a)+'deg)';
+ }
+ const parts=[];
+ for(let i=0;i<N;i++)parts.push((WHEEL[i]===buildSel?'#e05a4a':'#f2ead9')+' '+(i*360/N)+'deg '+((i+1)*360/N)+'deg');
+ ring.querySelector('.ring').style.background='conic-gradient('+parts.join(',')+')';
+ updateWheelCenter();
+}
+function updateWheelCenter(k){
+ const sel=k||buildSel||WHEEL[0];
+ document.getElementById('wcIcon').innerHTML=BUILD_ICONS[sel]||'';
+ document.getElementById('wcName').textContent=BUILDS[sel]?BUILDS[sel].name:'';
+ document.getElementById('wcCost').textContent=BUILDS[sel]?costText(BUILDS[sel].cost)+(checkCost(BUILDS[sel].cost)?'':' — не хватает'):'';
 }
 function syncOverlay(){
  document.getElementById('invPanel').classList.toggle('hidden',state!=='inv');
- document.getElementById('buildPanel').classList.toggle('hidden',state!=='build');
+ document.getElementById('buildWheel').classList.toggle('hidden',state!=='build');
  document.getElementById('pause').classList.toggle('hidden',state!=='pause');
  if(state==='play'){
   if(!ctrlIsMobile())renderer.domElement.requestPointerLock();
  }else if(document.pointerLockElement)document.exitPointerLock();
 }
 function openInv(){state='inv';renderAllSlots();syncOverlay()}
-function openBuild(){state='build';renderBuildList();syncOverlay()}
+function openBuild(){state='build';renderWheel();syncOverlay();
+ document.getElementById('upStoneBtn').onclick=()=>{buildSel='upStone';resume()};
+ document.getElementById('upIronBtn').onclick=()=>{buildSel='upIron';resume()};
+}
 function showPause(){state='pause';syncOverlay()}
 function resume(){state='play';syncOverlay()}
 function exitToMenu(){
@@ -1796,7 +1909,7 @@ function startGame(){
  if(invCount('wood')<4)invAdd('wood',12);
  player={pos:new THREE.Vector3(0,groundY(0,0)+0.02,0)};
  vy=0;onGround=true;myHp=100;updateHpBar();
- renderAllSlots();updateHeldItem();renderBuildList();
+ renderAllSlots();updateHeldItem();renderWheel();
  state='play';
  netStart();
  saveInv();
