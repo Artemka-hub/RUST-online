@@ -1797,6 +1797,11 @@ function doQ(){
 
 // ================= ПАНЕЛИ =================
 function costText(cost){const out=[];for(const k in cost)out.push(cost[k]+' × '+ITEMS[k].name);return out.join(', ')}
+function paintRing(hover){
+ const ring=document.getElementById('wheelRing'),N=WHEEL.length,parts=[],act=hover||buildSel;
+ for(let i=0;i<N;i++)parts.push((WHEEL[i]===act?'#e05a4a':'#f2ead9')+' '+(i*360/N)+'deg '+((i+1)*360/N)+'deg');
+ ring.querySelector('.ring').style.background='conic-gradient('+parts.join(',')+')';
+}
 function renderWheel(){
  const ring=document.getElementById('wheelRing'),N=WHEEL.length;
  if(!ring.dataset.built){
@@ -1804,19 +1809,19 @@ function renderWheel(){
   WHEEL.forEach(k=>{
    const el=document.createElement('div');
    el.className='wseg';el.dataset.k=k;el.innerHTML=BUILD_ICONS[k];
-   el.onclick=()=>{buildSel=k;ensureAudio();beep(600,0.05,'square',0.05);resume()};
+   el.onclick=()=>{buildSel=k;ensureAudio();beep(600,0.05,'square',0.05);updateWheelCenter();paintRing();resume()};
+   el.onmouseenter=()=>{updateWheelCenter(k);paintRing(k)};
+   el.onmouseleave=()=>{updateWheelCenter();paintRing()};
    ring.appendChild(el);
   });
  }
- const R=ring.clientWidth*0.36;
+ const R=Math.max(120,(ring.clientWidth||470)*0.36);
  for(const el of ring.querySelectorAll('.wseg')){
   const i=WHEEL.indexOf(el.dataset.k),a=i*360/N;
   el.classList.toggle('sel',el.dataset.k===buildSel);
   el.style.transform='rotate('+a+'deg) translateY(-'+R+'px) rotate('+(-a)+'deg)';
  }
- const parts=[];
- for(let i=0;i<N;i++)parts.push((WHEEL[i]===buildSel?'#e05a4a':'#f2ead9')+' '+(i*360/N)+'deg '+((i+1)*360/N)+'deg');
- ring.querySelector('.ring').style.background='conic-gradient('+parts.join(',')+')';
+ paintRing();
  updateWheelCenter();
 }
 function updateWheelCenter(k){
@@ -1834,9 +1839,12 @@ function syncOverlay(){
  }else if(document.pointerLockElement)document.exitPointerLock();
 }
 function openInv(){state='inv';renderAllSlots();syncOverlay()}
-function openBuild(){state='build';renderWheel();syncOverlay();
+function openBuild(){
+ state='build';syncOverlay();renderWheel();
  document.getElementById('upStoneBtn').onclick=()=>{buildSel='upStone';resume()};
  document.getElementById('upIronBtn').onclick=()=>{buildSel='upIron';resume()};
+ document.getElementById('buildClose').onclick=resume;
+ document.getElementById('buildWheel').onclick=e=>{if(e.target.id==='buildWheel')resume()};
 }
 function showPause(){state='pause';syncOverlay()}
 function resume(){state='play';syncOverlay()}
