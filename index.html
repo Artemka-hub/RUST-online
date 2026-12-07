@@ -479,6 +479,7 @@ function resetInventory(){
  inv=new Array(30).fill(null);
  inv[0]={id:'pickaxe',count:1};
  inv[1]={id:'torch',count:1};
+ inv[2]={id:'wood',count:12};
  selected=0;pickSlot=-1;
 }
 function invAdd(id,n){
@@ -1792,6 +1793,7 @@ function startGame(){
  if(!loadInv())resetInventory();
  if(invCount('pickaxe')<1)invAdd('pickaxe',1);
  if(invCount('torch')<1)invAdd('torch',1);
+ if(invCount('wood')<4)invAdd('wood',12);
  player={pos:new THREE.Vector3(0,groundY(0,0)+0.02,0)};
  vy=0;onGround=true;myHp=100;updateHpBar();
  renderAllSlots();updateHeldItem();renderBuildList();
