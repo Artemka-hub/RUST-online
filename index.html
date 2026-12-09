@@ -110,6 +110,18 @@ button:hover{filter:brightness(1.15)}
 .wheelUp button{background:#5a6b52;font-size:13px;padding:8px 14px}
 @media (pointer:coarse){.wseg{width:46px;height:46px;margin:-23px}.wseg svg{width:28px;height:28px}}
 @media (pointer:coarse){.slot{width:44px;height:44px}#invGrid,#chestGrid,#invGridC{grid-template-columns:repeat(5,44px)}#invHotbar,#invHotbarC{grid-template-columns:repeat(10,44px)}}
+#coinBar{position:fixed;top:12px;right:12px;z-index:21;background:rgba(20,20,35,.78);color:#ffd76a;padding:6px 12px;border-radius:8px;font-size:14px;font-weight:700}
+.coinLine{font-size:15px;font-weight:700;color:#ffd76a}
+#tradePanel{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(5,8,14,.6)}
+.tradeRow{display:flex;gap:16px;flex-wrap:wrap}
+.offerGrid{display:grid;grid-template-columns:repeat(3,52px);gap:4px}
+.coinRow{font-size:13px;margin-top:6px;color:#e8e2d0}
+#tradeInvGrid{display:grid;grid-template-columns:repeat(10,52px);gap:4px;margin-top:6px}
+#tradeList{max-height:220px;overflow-y:auto}
+.tListBtn{display:block;width:100%;margin:4px 0;text-align:left;font-size:14px}
+.tslotOut{border-color:#cd6f3f}
+#tradeAsk{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:70;background:#2b3350;border:2px solid #cd6f3f;border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;max-width:90vw}
+@media (pointer:coarse){.offerGrid{grid-template-columns:repeat(3,44px)}#tradeInvGrid{grid-template-columns:repeat(5,44px)}}
 </style>
 </head>
 <body>
@@ -129,6 +141,7 @@ button:hover{filter:brightness(1.15)}
 <div id="hpBar" class="hidden"><div id="hpFill"></div></div>
 <div id="popups"></div>
 <div id="hud" class="hidden"><div id="hotbar"></div></div>
+<div id="coinBar" class="hidden">🪙 <span id="coinCount">0</span></div>
 <div id="touchUI" class="hidden">
   <div id="joyBase"><div id="joyKnob"></div></div>
   <div class="tbtn" id="tMine">⛏</div>
@@ -138,6 +151,7 @@ button:hover{filter:brightness(1.15)}
   <div class="tbtn" id="tB">B</div>
   <div class="tbtn" id="tQ">Q</div>
   <div class="tbtn" id="tV">👁</div>
+  <div class="tbtn" id="tT">🔄</div>
   <div id="tPause">II</div>
   <div class="tbtn" id="tHelp">?</div>
 </div>
@@ -179,6 +193,35 @@ button:hover{filter:brightness(1.15)}
   </div>
 </div>
 
+<div id="tradePanel" class="hidden">
+  <div class="invBox">
+    <div class="invTitle" id="tradeTitle">Обмен</div>
+    <div id="tradeList"></div>
+    <div id="tradeOffer" class="hidden">
+      <div class="tradeRow">
+        <div>
+          <div class="invTitle">Твоё предложение</div>
+          <div id="myOfferGrid" class="offerGrid"></div>
+          <div class="coinRow">Монеты: <input id="myCoinsInput" type="number" min="0" style="width:80px" value="0"/></div>
+        </div>
+        <div>
+          <div class="invTitle">Предложение партнёра</div>
+          <div id="theirOfferGrid" class="offerGrid"></div>
+          <div class="coinRow" id="theirCoinsLine">Монеты: 0</div>
+        </div>
+      </div>
+      <div class="invTitle">Твой инвентарь — клик по ячейке добавит предмет в обмен</div>
+      <div id="tradeInvGrid"></div>
+      <button id="tradeAccept" style="background:#4a8a3f">Принять</button>
+      <button id="tradeCancel" style="background:#8f4a4a">Отклонить</button>
+    </div>
+    <button id="tradeClose">Закрыть · Esc</button>
+    <div class="invHint">Предложи обмен игроку из списка. В обмен можно положить до 9 предметов и монеты. Сделка проходит, только когда оба нажали «Принять»; любое изменение состава сбрасывает подтверждения.</div>
+  </div>
+</div>
+
+<div id="tradeAsk" class="hidden"><span id="askText"></span><button id="askYes">Принять</button><button id="askNo">Отклонить</button></div>
+
 <div id="codePanel" class="hidden">
   <div class="invBox" id="codeBox">
     <div class="invTitle" id="codeTitle">Пароль</div>
@@ -214,6 +257,8 @@ button:hover{filter:brightness(1.15)}
     <button id="ctrlToggle">Управление: Авто</button>
     <h3>Гардероб</h3>
     <div id="wardrobe"></div>
+    <h3>Кошелёк</h3>
+    <div id="coinMenu" class="coinLine">🪙 0 монет</div>
     <h3>Серверы</h3>
     <div id="serverList"></div>
     <button id="btnStart">Играть</button>
@@ -1610,6 +1655,7 @@ function onNet(m){
 try{
  if(!m||m.id===myId)return;
  if(m.mid){if(seenMids.has(m.mid))return;seenMids.add(m.mid);if(seenMids.size>2000)seenMids.clear()}
+ if(m.to&&m.to!==myId)return;
  if(m.t==='hi'||m.t==='pos'){
   let r=remotes.get(m.id);
   if(!r){
@@ -1641,6 +1687,27 @@ try{
  }else if(m.t==='takei'){
   const i=droppedItems.findIndex(d=>d.userData.did===m.did);
   if(i>=0){const d=droppedItems[i];scene.remove(d);disposeDrop(d);droppedItems.splice(i,1)}
+ }else if(m.t==='tradeReq'){
+  if(state==='play'||state==='inv'||state==='build'||state==='pause'){
+   pendingTrade={id:m.id,nick:m.nick||'Игрок'};
+   document.getElementById('askText').textContent=(m.nick||'Игрок')+' предлагает обмен';
+   document.getElementById('tradeAsk').classList.remove('hidden');
+   clearTimeout(tradeReqTimer);tradeReqTimer=setTimeout(hideAsk,30000);
+   beep(880,0.12,'triangle',0.08);
+  }else{netSend({t:'tradeEnd',to:m.id})}
+ }else if(m.t==='tradeOk'){
+  if(tradeWait===m.id){tradeWait=null;startTrade(m.id,m.nick||'Игрок')}
+ }else if(m.t==='tradeUpd'){
+  if(trade&&trade.peer===m.id){
+   trade.theirs=m.items||[];
+   trade.theirCoins=m.coins||0;
+   trade.theirOk=!!m.ok;
+   renderTrade();
+   if(trade.myOk&&trade.theirOk)finishTrade();
+  }
+ }else if(m.t==='tradeEnd'){
+  if(trade&&trade.peer===m.id){trade=null;hideAsk();resume();hint('Обмен отменён')}
+  if(tradeWait===m.id)tradeWait=null;
  }else if(m.t==='bye'){
   const r=remotes.get(m.id);
   if(r){disposeCharacter(r.char);remotes.delete(m.id)}
@@ -2009,6 +2076,7 @@ function syncOverlay(){
  document.getElementById('invPanel').classList.toggle('hidden',state!=='inv');
  document.getElementById('buildWheel').classList.toggle('hidden',state!=='build');
  document.getElementById('pause').classList.toggle('hidden',state!=='pause');
+ document.getElementById('tradePanel').classList.toggle('hidden',state!=='trade');
  if(state==='play'){
   if(!ctrlIsMobile())renderer.domElement.requestPointerLock();
  }else if(document.pointerLockElement)document.exitPointerLock();
@@ -2032,7 +2100,10 @@ function exitToMenu(){
  for(const [,r] of remotes)disposeCharacter(r.char);
  remotes.clear();
  disposeWorld();
- ['crosshair','fps','hpBar','hud','serverTag','touchUI','keysHelp'].forEach(i=>document.getElementById(i).classList.add('hidden'));
+ if(trade){netSend({t:'tradeEnd',to:trade.peer});trade=null}
+ tradeWait=null;pendingTrade=null;hideAsk();
+ ['crosshair','fps','hpBar','hud','serverTag','touchUI','keysHelp','coinBar'].forEach(i=>document.getElementById(i).classList.add('hidden'));
+ dailyCoins();
  sendPresence();
  document.getElementById('menu').classList.remove('hidden');
  document.getElementById('snow').style.display='';
@@ -2119,7 +2190,8 @@ function startGame(){
  document.getElementById('menu').classList.add('hidden');
  menuGroup.visible=false;
  if(previewChar){disposeCharacter(previewChar);previewChar=null}
- ['crosshair','fps','hpBar','hud','serverTag','keysHelp'].forEach(i=>document.getElementById(i).classList.remove('hidden'));
+ ['crosshair','fps','hpBar','hud','serverTag','keysHelp','coinBar'].forEach(i=>document.getElementById(i).classList.remove('hidden'));
+ updateCoinsUI();
  const mob=ctrlIsMobile();
  document.getElementById('touchUI').classList.toggle('hidden',!mob);
  buildWorld(1000+currentServer*77);
@@ -2146,6 +2218,7 @@ addEventListener('keydown',e=>{
   else if(e.code==='KeyB')openBuild();
   else if(e.code==='KeyE')openInv();
   else if(e.code==='KeyQ')doQ();
+  else if(e.code==='KeyT')openTradeList();
   else if(e.code==='Escape')showPause();
   else if(e.code.startsWith('Digit')){
    const n=+e.code.slice(5);
@@ -2155,6 +2228,7 @@ addEventListener('keydown',e=>{
  }else if(state==='inv'&&(e.code==='KeyE'||e.code==='Escape'))resume();
  else if(state==='build'&&(e.code==='KeyB'||e.code==='Escape'))resume();
  else if(state==='pause'&&e.code==='Escape')resume();
+ else if(state==='trade'&&e.code==='Escape')closeTrade();
 });
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mineHeld=false;placeHeld=false;joyX=0;joyY=0});
@@ -2223,6 +2297,7 @@ bindHold('tB',()=>{if(state==='play')openBuild();else if(state==='build')resume(
 bindHold('tQ',()=>doQ());
 bindHold('tPause',()=>{if(state==='play')showPause();else if(state==='pause')resume()});
 bindHold('tHelp',()=>toggleKeysHelp());
+document.getElementById('tT').onclick=()=>{if(state==='play')openTradeList();else if(state==='trade')closeTrade()};
 let lastTouch=null;
 renderer.domElement.addEventListener('touchstart',e=>{
  if(state!=='play')return;
@@ -2318,10 +2393,182 @@ function loop(){
  renderer.render(scene,camera);
 }
 
+
+// ================= МОНЕТЫ =================
+let coins=0;
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function dailyCoins(){
+ try{
+  const raw=localStorage.getItem('rust_coins');
+  if(raw===null){coins=250;localStorage.setItem('rust_coins','250');localStorage.setItem('rust_coins_day',todayStr())}
+  else{
+   coins=parseInt(raw)||0;
+   if(localStorage.getItem('rust_coins_day')!==todayStr()){coins+=100;localStorage.setItem('rust_coins',String(coins));localStorage.setItem('rust_coins_day',todayStr())}
+  }
+ }catch(e){}
+ updateCoinsUI();
+}
+function saveCoins(){try{localStorage.setItem('rust_coins',String(coins))}catch(e){}updateCoinsUI()}
+function updateCoinsUI(){
+ const m=document.getElementById('coinMenu');if(m)m.textContent='🪙 '+coins+' монет';
+ const c=document.getElementById('coinCount');if(c)c.textContent=coins;
+}
+
+// ================= ОБМЕН =================
+let trade=null,pendingTrade=null,tradeWait=null,tradeReqTimer=null;
+function hideAsk(){document.getElementById('tradeAsk').classList.add('hidden')}
+function openTradeList(){
+ if(!gameBus)return;
+ trade=null;
+ state='trade';syncOverlay();hideAsk();
+ const el=document.getElementById('tradeList');el.innerHTML='';
+ document.getElementById('tradeOffer').classList.add('hidden');
+ document.getElementById('tradeTitle').textContent='Обмен';
+ let any=false;
+ for(const [,r] of remotes){
+  any=true;
+  const b=document.createElement('button');b.className='tListBtn';
+  b.textContent=(r.nick||'Игрок')+' — предложить обмен';
+  b.onclick=()=>{
+   netSend({t:'tradeReq',to:r.id,nick:playerName});
+   tradeWait=r.id;
+   hint('Предложение обмена отправлено');
+   state='play';syncOverlay();
+  };
+  el.appendChild(b);
+ }
+ if(!any)el.innerHTML='<div class="invHint">На сервере нет других игроков в сети. Открой файл на втором устройстве — и обменяйтесь!</div>';
+}
+function closeTrade(){
+ if(trade)netSend({t:'tradeEnd',to:trade.peer});
+ trade=null;tradeWait=null;
+ hideAsk();resume();
+}
+function startTrade(peer,nick){
+ trade={peer,nick,mine:new Array(9).fill(null),theirs:new Array(9).fill(null),myCoins:0,theirCoins:0,myOk:false,theirOk:false};
+ pendingTrade=null;
+ state='trade';syncOverlay();hideAsk();
+ document.getElementById('tradeList').innerHTML='';
+ document.getElementById('tradeOffer').classList.remove('hidden');
+ document.getElementById('tradeTitle').textContent='Обмен с '+nick;
+ const ci=document.getElementById('myCoinsInput');ci.value=0;
+ renderTrade();
+}
+function tradeCell(st,mine,idx){
+ const d=document.createElement('div');d.className='slot';
+ if(st){
+  d.style.backgroundImage='url('+(ICONS[st.id+(st.tier>0?'_'+st.tier:'')]||ICONS[st.id])+')';
+  d.title=itemName(st);
+  if(st.count>1){const c=document.createElement('span');c.className='cnt';c.textContent=st.count;d.appendChild(c)}
+  if(mine){d.classList.add('tslotOut');d.onclick=()=>removeTradeItem(idx)}
+ }
+ return d;
+}
+function renderTrade(){
+ if(!trade)return;
+ const mg=document.getElementById('myOfferGrid'),tg=document.getElementById('theirOfferGrid');
+ mg.innerHTML='';tg.innerHTML='';
+ for(let i=0;i<9;i++)mg.appendChild(tradeCell(trade.mine[i],true,i));
+ for(let i=0;i<9;i++)tg.appendChild(tradeCell(trade.theirs[i],false,i));
+ document.getElementById('theirCoinsLine').textContent='Монеты: '+trade.theirCoins;
+ const a=document.getElementById('tradeAccept');
+ a.textContent=trade.myOk?(trade.theirOk?'Сделка ✓':'Ожидаем партнёра…'):'Принять';
+ a.style.background=trade.myOk?'#5a6b52':'#4a8a3f';
+ renderTradeInv();
+}
+function renderTradeInv(){
+ const el=document.getElementById('tradeInvGrid');el.innerHTML='';
+ for(let i=0;i<30;i++){
+  const st=inv[i];const d=document.createElement('div');d.className='slot';
+  if(st){
+   d.style.backgroundImage='url('+(ICONS[st.id+(st.tier>0?'_'+st.tier:'')]||ICONS[st.id])+')';
+   d.title=itemName(st);
+   if(st.count>1){const c=document.createElement('span');c.className='cnt';c.textContent=st.count;d.appendChild(c)}
+   const taken=trade&&trade.mine.some(x=>x&&x.slot===i);
+   if(taken)d.style.opacity='0.35';
+   else d.onclick=()=>addTradeItem(i);
+  }
+  el.appendChild(d);
+ }
+}
+function addTradeItem(i){
+ if(!trade||trade.myOk)return;
+ const st=inv[i];if(!st)return;
+ if(trade.mine.some(x=>x&&x.slot===i))return;
+ const free=trade.mine.findIndex(x=>!x);
+ if(free<0){hint('В обмене уже 9 предметов');return}
+ trade.mine[free]={id:st.id,count:st.count,tier:st.tier||0,slot:i};
+ trade.myOk=false;
+ sendTradeUpdate();
+}
+function removeTradeItem(i){
+ if(!trade||trade.myOk)return;
+ trade.mine[i]=null;trade.myOk=false;
+ sendTradeUpdate();
+}
+function netItems(arr){return arr.map(x=>x?{id:x.id,count:x.count,tier:x.tier||0}:null)}
+function sendTradeUpdate(){
+ if(!trade)return;
+ netSend({t:'tradeUpd',to:trade.peer,items:netItems(trade.mine),coins:trade.myCoins,ok:trade.myOk});
+ renderTrade();
+}
+function finishTrade(){
+ if(!trade||!trade.myOk||!trade.theirOk)return;
+ const myC=trade.myCoins,theirC=trade.theirCoins;
+ const mineCopy=trade.mine.map(x=>x?{id:x.id,count:x.count,tier:x.tier||0,slot:x.slot}:null);
+ const theirs=netItems(trade.theirs);
+ for(const sc of mineCopy){
+  if(!sc)continue;
+  const st=inv[sc.slot];
+  if(st&&st.id===sc.id){st.count-=sc.count;if(st.count<=0)inv[sc.slot]=null}
+ }
+ coins=Math.max(0,coins-myC);
+ for(const t of theirs){
+  if(!t)continue;
+  let rest;
+  if((t.tier||0)>0){
+   rest=t.count;
+   for(let i=0;i<30&&rest>0;i++){if(!inv[i]){inv[i]={id:t.id,count:1,tier:t.tier};rest--}}
+  }else rest=invAdd(t.id,t.count);
+  if(rest>0){
+   spawnDroppedItem(t.id,rest,new THREE.Vector3(player.pos.x,player.pos.y+1,player.pos.z),null,t.tier||0);
+   popup('Инвентарь полон — часть упала на землю');
+  }
+ }
+ saveInv();saveCoins();
+ renderAllSlots();updateHeldItem();
+ popup('Обмен завершён!');beep(880,0.15,'triangle',0.1);
+ netSend({t:'tradeEnd',to:trade.peer});
+ trade=null;hideAsk();resume();
+}
+document.getElementById('myCoinsInput').addEventListener('input',e=>{
+ if(!trade)return;
+ let v=parseInt(e.target.value);if(isNaN(v)||v<0)v=0;
+ if(v>coins)v=coins;
+ trade.myCoins=v;trade.myOk=false;sendTradeUpdate();
+});
+document.getElementById('tradeAccept').onclick=()=>{
+ if(!trade)return;
+ trade.myOk=true;
+ netSend({t:'tradeUpd',to:trade.peer,items:netItems(trade.mine),coins:trade.myCoins,ok:true});
+ renderTrade();
+ if(trade.theirOk)finishTrade();
+};
+document.getElementById('tradeCancel').onclick=()=>{if(trade)netSend({t:'tradeEnd',to:trade.peer});trade=null;hideAsk();resume()};
+document.getElementById('tradeClose').onclick=closeTrade;
+document.getElementById('askYes').onclick=()=>{
+ if(!pendingTrade)return;
+ const p=pendingTrade;pendingTrade=null;
+ netSend({t:'tradeOk',to:p.id,nick:playerName});
+ startTrade(p.id,p.nick);
+};
+document.getElementById('askNo').onclick=()=>{pendingTrade=null;hideAsk()};
+
 // ================= СТАРТ =================
 renderGenders();
 renderServerList();
 setPreview();
+dailyCoins();
 netInit();
 loop();
 </script>
