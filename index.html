@@ -32,6 +32,11 @@ button:hover{filter:brightness(1.15)}
 .serverItem.full{opacity:.45;pointer-events:none}
 .serverItem .sName{font-weight:600;font-size:14px}
 .serverItem .sInfo{font-size:12px;color:#9db2d6}
+.serverItem.pinned{border-color:#cd6f3f;background:#3a3550}
+.badge{background:#cd3f3f;color:#fff;font-size:10px;padding:2px 6px;border-radius:6px;vertical-align:2px;margin-left:4px}
+#snow{position:fixed;inset:0;z-index:31;pointer-events:none;overflow:hidden}
+.flake{position:absolute;top:-6vh;pointer-events:none;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(112vh)}}
 #btnStart{width:100%;margin-top:18px;padding:13px;font-size:17px;background:#cd6f3f}
 .menuNote{margin-top:10px;font-size:11px;color:#7d90b5;text-align:center;line-height:1.5}
 #fps{position:fixed;right:14px;top:12px;background:rgba(0,0,0,.45);padding:6px 12px;border-radius:8px;font-size:13px;z-index:10;pointer-events:none}
@@ -196,16 +201,19 @@ button:hover{filter:brightness(1.15)}
   </div>
 </div>
 
+<div id="snow"></div>
 <div id="menu">
   <div class="menuCard">
     <h1>RUST</h1>
-    <div class="sub">выживание на острове</div>
+    <div class="sub">выживание на острове · ❄ новогоднее обновление</div>
     <h3>Ник</h3>
     <input id="nickInput" maxlength="16" placeholder="Игрок"/>
     <h3>Персонаж</h3>
     <div id="avatarGenders"></div>
     <h3>Управление</h3>
     <button id="ctrlToggle">Управление: Авто</button>
+    <h3>Гардероб</h3>
+    <div id="wardrobe"></div>
     <h3>Серверы</h3>
     <div id="serverList"></div>
     <button id="btnStart">Играть</button>
@@ -412,7 +420,7 @@ function buildCharacter(gender){
  const itemGroup=new THREE.Group();
  itemGroup.position.set(0,-0.62,-0.12);
  armR.add(itemGroup);
- return {group:g,armL,armR,legL,legR,itemGroup,torchModel:null,targetYaw:0};
+ return {group:g,armL,armR,legL,legR,itemGroup,head,hat:null,torchModel:null,targetYaw:0};
 }
 function disposeCharacter(ch){
  if(!ch)return;
@@ -430,6 +438,7 @@ function ensureMyChar(){
  const sp=makeNameSprite(playerName||'Игрок','#ffe27a');
  sp.position.set(0,2.05,0);myChar.group.add(sp);
  scene.add(myChar.group);myChar.group.visible=false;
+ applyHat(myChar,hatOn);
 }
 function removeMyChar(){if(myChar){disposeCharacter(myChar);myChar=null}}
 
@@ -632,10 +641,10 @@ function renderCraftUI(){
  b.classList.remove('hidden');
  b.textContent='Скрафтить кирку (4 дерева) — есть '+invCount('wood');
 }
-function saveInv(){try{localStorage.setItem('rust_inv_s'+currentServer,JSON.stringify(inv))}catch(e){}}
+function saveInv(){try{localStorage.setItem('rust_inv_s'+(SERVERS[currentServer]||{key:''}).key,JSON.stringify(inv))}catch(e){}}
 function loadInv(){
  try{
-  const s=localStorage.getItem('rust_inv_s'+currentServer);
+  const s=localStorage.getItem('rust_inv_s'+(SERVERS[currentServer]||{key:''}).key);
   if(s){const a=JSON.parse(s);if(Array.isArray(a)&&a.length===30){inv=a.map(x=>{if(!x)return null;let id=x.id,t=x.tier||0;
    if(id==='pickaxe_stone'){id='pickaxe';t=Math.max(t,1)}
    else if(id==='pickaxe_iron'){id='pickaxe';t=Math.max(t,2)}
@@ -671,7 +680,7 @@ function syncChest(){
 }
 
 // ================= МИР =================
-const WS=128,HW=WS/2;
+let WS=128,HW=WS/2;
 const RESPAWN_MS=45000;
 let H=null,worldGroup=null,objects=[];const resMap=new Map();
 let meshes={grass:null,ground:null,trunk:null,leaf:null,stone:null,iron:null};
@@ -699,6 +708,13 @@ function buildWorld(seed){
  disposeWorld();
  worldGroup=new THREE.Group();scene.add(worldGroup);
  objects=[];respawnQueue=[];resMap.clear();
+ const SRV=SERVERS[currentServer]||{ws:128};
+ WS=SRV.ws;HW=WS/2;
+ const winter=!!SRV.winter;
+ const WCOL={sky:winter?0xcfe3f7:0x9cc8ee,top:winter?0xeef4ff:0x6abe30,dirt:winter?0x8b8f96:0x8a5a33,leaf:winter?0xdfe9f5:0x3e9b4f,hemiG:winter?0xbfd4e6:0x63884c};
+ scene.background.setHex(WCOL.sky);
+ hemi.groundColor.setHex(WCOL.hemiG);
+ grassMat.color.setHex(winter?0xe9f0fa:0xffffff);
  const rnd=mulberry32(seed*7919+13);
  H=new Float32Array(WS*WS);
  for(let gz=0;gz<WS;gz++)for(let gx=0;gx<WS;gx++){
@@ -788,7 +804,7 @@ function buildWorld(seed){
    dummy.position.set(wx,y,wz);dummy.scale.set(1,1,1);dummy.rotation.set(0,0,0);dummy.updateMatrix();
    ground.setMatrixAt(bi,dummy.matrix);
    const top=y===h;
-   _c.setHex(top?0x6abe30:0x8a5a33).offsetHSL(0,0,(hash2i(gx,gz,seed+y)-0.5)*0.06);
+   _c.setHex(top?WCOL.top:WCOL.dirt).offsetHSL(0,0,(hash2i(gx,gz,seed+y)-0.5)*0.06);
    ground.setColorAt(bi,_c);
    bi++;
   }
@@ -812,7 +828,7 @@ function buildWorld(seed){
    const s=0.8+hash2i(wx+o[0],wz+o[2],seed)*0.4;
    dummy.scale.set(s,s,s);dummy.rotation.set(0,hash2i(wx,wz+o[1],seed)*3,0);dummy.updateMatrix();
    leafM.setMatrixAt(li,dummy.matrix);
-   _c.setHex(0x3e9b4f).offsetHSL(0,0,(hash2i(wx*3,wz+o[2],seed)-0.5)*0.1);
+   _c.setHex(WCOL.leaf).offsetHSL(0,0,(hash2i(wx*3,wz+o[2],seed)-0.5)*0.1);
    leafM.setColorAt(li,_c);
    leafM.userData.owner[li]=obj;
    obj.cells.push({mesh:leafM,idx:li,pos:dummy.position.clone(),scale:s,matrix:dummy.matrix.clone()});
@@ -867,6 +883,17 @@ function buildWorld(seed){
  resMap.clear();
  const rc={tree:0,stone:0,iron:0};
  for(const o of objects){o.resId=o.type+'#'+(rc[o.type]++);resMap.set(o.resId,o)}
+ if(winter)initSnow();else if(snow){scene.remove(snow);snow=null}
+}
+let snow=null;
+function initSnow(){
+ const N=600,arr=new Float32Array(N*3);
+ for(let i=0;i<N;i++){arr[i*3]=(Math.random()-0.5)*(WS+40);arr[i*3+1]=Math.random()*45;arr[i*3+2]=(Math.random()-0.5)*(WS+40)}
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.BufferAttribute(arr,3));
+ snow=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:0.16,transparent:true,opacity:0.9,depthWrite:false}));
+ snow.frustumCulled=false;
+ scene.add(snow);
 }
 function disposeWorld(){
  if(worldGroup){
@@ -1439,8 +1466,21 @@ function updateHpBar(){document.getElementById('hpFill').style.width=myHp+'%'}
 // ================= СЕТЬ (настоящий онлайн через публичный MQTT-брокер) =================
 // Постройки и сундуки публикуются как retained-сообщения — мир хранится на брокере,
 // новые игроки получают его целиком при заходе. Резерв: BroadcastChannel (вкладки).
-const MAX_PLAYERS=20;
-const SERVER_NAMES=['Луговая долина','Сосновый бор','Грибные холмы','Каменная гряда','Речной берег','Тихая роща','Ясный простор','Дальние скалы','Клёновый лес','Сумрачная опушка'];
+const MAX_PLAYERS=50;
+const SERVERS=[
+ {name:'❄ Новогодняя зима',key:'w',ws:256,max:50,winter:true,pinned:true},
+ {name:'Луговая долина',key:'0',ws:128,max:20},
+ {name:'Сосновый бор',key:'1',ws:128,max:20},
+ {name:'Грибные холмы',key:'2',ws:128,max:20},
+ {name:'Каменная гряда',key:'3',ws:128,max:20},
+ {name:'Речной берег',key:'4',ws:128,max:20},
+ {name:'Тихая роща',key:'5',ws:128,max:20},
+ {name:'Ясный простор',key:'6',ws:128,max:20},
+ {name:'Дальние скалы',key:'7',ws:128,max:20},
+ {name:'Клёновый лес',key:'8',ws:128,max:20},
+ {name:'Сумрачная опушка',key:'9',ws:128,max:20}
+];
+const SERVER_NAMES=SERVERS.map(s=>s.name);
 const myId=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 function makeBus(name){
  let bc=null;
@@ -1470,7 +1510,7 @@ const bcLobby=makeBus('lobby');
 const peerPresence=new Map();
 const remotes=new Map();
 function lobbyRoom(){return NET_PREFIX+'lobby/'+myId}
-function srvTopic(){return NET_PREFIX+'srv'+currentServer}
+function srvTopic(){return NET_PREFIX+'srv'+(SERVERS[currentServer]||{key:''}).key}
 function piecePrefix(){return srvTopic()+'/p/'}
 function handleLobby(id,server){
  if(id===myId)return;
@@ -1573,9 +1613,10 @@ try{
  if(m.t==='hi'||m.t==='pos'){
   let r=remotes.get(m.id);
   if(!r){
-   r={id:m.id,nick:m.nick||'Игрок',gender:m.gender||'male',hp:100,
+   r={id:m.id,nick:m.nick||'Игрок',gender:m.gender||'male',hat:m.hat?1:0,hp:100,
       pos:new THREE.Vector3(m.x||0,0,m.z||0),phase:0,lastSeen:performance.now()};
    r.char=buildCharacter(r.gender);
+   applyHat(r.char,!!m.hat);
    r.char.group.position.copy(r.pos);
    const tag=makeNameSprite(r.nick,'#cfe3ff');
    tag.position.y=2.35;
@@ -1611,7 +1652,7 @@ function netStart(){
  gameBus=makeBus('srv'+currentServer);
  gameBus.listen(onNet);
  subscribeServer();
- netSend({t:'hi',nick:playerName,gender:avatar.gender,x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:camYaw});
+ netSend({t:'hi',nick:playerName,gender:avatar.gender,hat:hatOn?1:0,x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:camYaw});
 }
 
 // ================= ИГРОК =================
@@ -1994,6 +2035,7 @@ function exitToMenu(){
  ['crosshair','fps','hpBar','hud','serverTag','touchUI','keysHelp'].forEach(i=>document.getElementById(i).classList.add('hidden'));
  sendPresence();
  document.getElementById('menu').classList.remove('hidden');
+ document.getElementById('snow').style.display='';
  menuGroup.visible=true;
  setPreview();
  state='menu';
@@ -2005,15 +2047,50 @@ function exitToMenu(){
 let selectedServer=0;
 function renderServerList(){
  const el=document.getElementById('serverList');el.innerHTML='';
- for(let i=0;i<SERVER_NAMES.length;i++){
+ for(let i=0;i<SERVERS.length;i++){
+  const s=SERVERS[i];
   const d=document.createElement('div');
-  d.className='serverItem'+(i===selectedServer?' sel':'');
-  d.innerHTML='<div class="sName">'+(i+1)+'. '+SERVER_NAMES[i]+'</div><div class="sInfo">мир 128×128 · онлайн: '+onlineCount(i)+'</div>';
+  d.className='serverItem'+(i===selectedServer?' sel':'')+(s.pinned?' pinned':'');
+  d.innerHTML='<div class="sName">'+(s.pinned?'📌 ':'')+(i+1)+'. '+s.name+(s.pinned?' <span class="badge">НОВОГОДНИЙ</span>':'')+'</div><div class="sInfo">мир '+s.ws+'×'+s.ws+' · до '+s.max+' игроков · онлайн: '+onlineCount(i)+'</div>';
   d.onclick=()=>{selectedServer=i;renderServerList();ensureAudio();beep(600,0.05,'square',0.05)};
   el.appendChild(d);
  }
 }
 setInterval(()=>{if(state==='menu')renderServerList()},2000);
+let hatOwned=false,hatOn=false;
+try{hatOwned=localStorage.getItem('rust_hat')==='1';hatOn=localStorage.getItem('rust_hat_on')==='1'}catch(e){}
+function saveHat(){try{localStorage.setItem('rust_hat',hatOwned?'1':'0');localStorage.setItem('rust_hat_on',hatOn?'1':'0')}catch(e){}}
+function makeHat(){
+ const g=new THREE.Group();
+ const mm=c=>new THREE.MeshLambertMaterial({color:c});
+ const cone=new THREE.Mesh(new THREE.ConeGeometry(0.32,0.5,20),mm(0xd0342c));cone.position.y=0.3;g.add(cone);
+ const brim=new THREE.Mesh(new THREE.CylinderGeometry(0.37,0.37,0.1,20),mm(0xf3f6fa));brim.position.y=0.04;g.add(brim);
+ const pom=new THREE.Mesh(new THREE.SphereGeometry(0.1,12,10),mm(0xffffff));pom.position.y=0.58;g.add(pom);
+ g.rotation.z=0.16;
+ return g;
+}
+function applyHat(ch,on){
+ if(!ch||!ch.head)return;
+ if(ch.hat){ch.head.remove(ch.hat);ch.hat.traverse(o=>{if(o.geometry)o.geometry.dispose()});ch.hat=null}
+ if(!on)return;
+ ch.hat=makeHat();ch.hat.position.y=0.28;
+ ch.head.add(ch.hat);
+}
+function renderWardrobe(){
+ const el=document.getElementById('wardrobe');if(!el)return;
+ el.innerHTML='';
+ const b=document.createElement('button');
+ if(!hatOwned){
+  b.textContent='🎁 Получить новогоднюю шапку';
+  b.onclick=()=>{hatOwned=true;hatOn=true;saveHat();renderWardrobe();applyHat(previewChar,hatOn);applyHat(myChar,hatOn);beep(880,0.15,'triangle',0.1)};
+ }else{
+  if(hatOn)b.style.background='#3a4a75';
+  b.textContent=hatOn?'🎅 Снять шапку':'Надеть шапку';
+  b.onclick=()=>{hatOn=!hatOn;saveHat();renderWardrobe();applyHat(previewChar,hatOn);applyHat(myChar,hatOn);beep(660,0.1,'triangle',0.08)};
+ }
+ el.appendChild(b);
+}
+renderWardrobe();
 function renderGenders(){
  const el=document.getElementById('avatarGenders');el.innerHTML='';
  [['male','Мужской'],['female','Женский']].forEach(gg=>{
@@ -2032,8 +2109,10 @@ function setPreview(){
  previewChar=buildCharacter(avatar.gender);
  previewChar.group.position.set(0,0,0);
  menuGroup.add(previewChar.group);
+ applyHat(previewChar,hatOn);
 }
 function startGame(){
+ document.getElementById('snow').style.display='none';
  playerName=document.getElementById('nickInput').value.trim()||'Игрок';
  try{localStorage.setItem('rust_nick',playerName)}catch(e){}
  currentServer=selectedServer;
@@ -2192,6 +2271,15 @@ function loop(){
  const dt=Math.min((now-lastT)/1000,0.05);
  lastT=now;
  uGrassTime.value+=dt;
+ if(snow&&state==='play'){
+  const p=snow.geometry.attributes.position;
+  for(let i=0;i<p.count;i++){
+   let y=p.getY(i)-dt*(2.2+(i%7)*0.3);
+   if(y<0.5)y=45+Math.random()*6;
+   p.setY(i,y);
+  }
+  p.needsUpdate=true;
+ }
  if(state==='menu'){
   camera.position.set(0,1.35,3.2);
   camera.rotation.order='YXZ';
