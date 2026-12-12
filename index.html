@@ -122,6 +122,49 @@ button:hover{filter:brightness(1.15)}
 .tslotOut{border-color:#cd6f3f}
 #tradeAsk{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:70;background:#2b3350;border:2px solid #cd6f3f;border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;max-width:90vw}
 @media (pointer:coarse){.offerGrid{grid-template-columns:repeat(3,44px)}#tradeInvGrid{grid-template-columns:repeat(5,44px)}}
+
+/* ===== чат ===== */
+#chatPanel{position:fixed;left:10px;bottom:70px;width:290px;max-height:38vh;background:rgba(10,14,22,.8);border:1px solid #2c3a55;border-radius:10px;color:#dfe7f5;font:13px/1.35 system-ui;padding:8px;z-index:60;display:flex;flex-direction:column;gap:6px}
+#chatList{overflow-y:auto;display:flex;flex-direction:column;gap:4px;max-height:28vh}
+.cLine{background:#141b2a;border-radius:6px;padding:4px 8px;word-break:break-word}
+.cLine .cn{color:#7fb2ff;font-weight:600}
+.cLine.sys{color:#8fa3c8;font-style:italic;background:transparent}
+.cLine.own{background:#1a2438}
+#chatInput{width:100%;box-sizing:border-box;background:#0d1420;border:1px solid #2c3a55;border-radius:6px;color:#eef3fb;padding:6px 8px;outline:none}
+#extHud{position:fixed;right:14px;bottom:34vh;display:flex;flex-direction:column;gap:8px;z-index:60}
+#extHud button{width:46px;height:46px;border-radius:50%;border:1px solid #2c3a55;background:rgba(16,22,34,.85);color:#dfe7f5;font-size:20px;cursor:pointer}
+#btnMicHud.act{background:#2e7d4f;border-color:#57c58a}
+/* ===== гардероб ===== */
+#wardOverlay{position:fixed;inset:0;background:rgba(6,9,15,.95);z-index:90;display:flex;flex-direction:column;align-items:center;color:#e8eef9;font:14px/1.4 system-ui}
+#wdStage{position:relative;flex:1;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#wdStage canvas{border-radius:14px;box-shadow:0 0 40px rgba(90,140,255,.15)}
+#wdBottom{width:100%;max-width:860px;padding:10px 14px 16px;box-sizing:border-box}
+#wdTabs{display:flex;gap:8px;margin-bottom:10px}
+#wdTabs button{flex:1;padding:9px;border-radius:8px;border:1px solid #2c3a55;background:#141b2a;color:#dfe7f5;cursor:pointer}
+#wdTabs button.sel{background:#2c4a7c}
+#wdBody{background:#101724;border:1px solid #2c3a55;border-radius:10px;padding:10px;min-height:110px;max-height:32vh;overflow-y:auto}
+.wdGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.wdItem{background:#1a2438;border:1px solid #2c3a55;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.wdItem b{font-size:13px}
+.wdItem .wp{color:#ffd76a;font-size:12.5px}
+.wdItem button{padding:6px;border-radius:6px;border:0;background:#2c4a7c;color:#fff;cursor:pointer}
+.wdItem button.eq{background:#2e7d4f}
+.wdItem button:disabled{background:#3a4356;color:#9aa7bd;cursor:default}
+.wdColors{display:flex;flex-wrap:wrap;gap:10px}
+.wdColors label{display:flex;align-items:center;gap:6px;background:#1a2438;padding:6px 10px;border-radius:8px}
+.wdNote{margin-top:8px;font-size:12px;color:#8fa3c8}
+#wdClose{position:absolute;top:14px;right:14px;padding:8px 14px;border-radius:8px;border:1px solid #2c3a55;background:#141b2a;color:#e8eef9;cursor:pointer}
+#wdCoins{position:absolute;top:14px;left:14px;background:#141b2a;border:1px solid #2c3a55;border-radius:8px;padding:7px 12px}
+/* ===== аккаунт ===== */
+#accBox{display:flex;flex-direction:column;gap:8px;text-align:left}
+#accInfo{font-size:12.5px;color:#aebad2;background:#101724;border:1px solid #2c3a55;border-radius:8px;padding:7px 10px}
+#accBtns{display:flex;gap:6px;flex-wrap:wrap}
+#accBtns button{flex:1;min-width:90px;padding:8px;border-radius:8px;border:1px solid #2c3a55;background:#141b2a;color:#dfe7f5;cursor:pointer}
+#accForm{display:flex;flex-direction:column;gap:6px;background:#101724;border:1px solid #2c3a55;border-radius:8px;padding:10px}
+#accForm input{background:#0d1420;border:1px solid #2c3a55;border-radius:6px;color:#eef3fb;padding:7px 9px;outline:none}
+#accForm .btns{display:flex;gap:6px}
+#accForm .btns button{flex:1;padding:8px;border-radius:8px;border:0;background:#2c4a7c;color:#fff;cursor:pointer}
+#accStatus{font-size:12px;color:#ffb46a;min-height:14px}
 </style>
 </head>
 <body>
@@ -240,10 +283,25 @@ button:hover{filter:brightness(1.15)}
     <h2>Пауза</h2>
     <button id="btnResume">Продолжить</button>
     <button id="btnToMenu" style="background:#5b6a8f">В главное меню</button>
+    <button id="btnWard" style="background:#4a3a75">Гардероб</button>
     <div class="controls">WASD — ходьба · Пробел — прыжок · ЛКМ — копать и бить игроков (10 урона) · ПКМ — строить · 1–0 — слоты · E — инвентарь · B — строительство · Q — дверь/сундук · V — вид от 3-го лица · H — подсказки клавиш</div>
   </div>
 </div>
 
+<div id="chatPanel" class="hidden">
+  <div id="chatList"></div>
+  <input id="chatInput" maxlength="120" placeholder="Сообщение… (Enter — отправить, Esc — закрыть)"/>
+</div>
+<div id="extHud" class="hidden"><button id="btnChatHud">💬</button><button id="btnMicHud" title="Голос (G)">🎤</button></div>
+<div id="wardOverlay" class="hidden">
+  <button id="wdClose">✕ Закрыть</button>
+  <div id="wdCoins">🪙 0 монет</div>
+  <div id="wdStage"></div>
+  <div id="wdBottom">
+    <div id="wdTabs"><button data-t="shop" class="sel">🛒 Магазин</button><button data-t="look">🎨 Внешность</button></div>
+    <div id="wdBody"></div>
+  </div>
+</div>
 <div id="snow"></div>
 <div id="menu">
   <div class="menuCard">
@@ -259,6 +317,18 @@ button:hover{filter:brightness(1.15)}
     <div id="wardrobe"></div>
     <h3>Кошелёк</h3>
     <div id="coinMenu" class="coinLine">🪙 0 монет</div>
+    <h3>Аккаунт</h3>
+    <div id="accBox">
+      <div id="accInfo"></div>
+      <div id="accBtns"><button id="btnAccGuest">Гость</button><button id="btnAccLogin">Войти</button><button id="btnAccReg">Регистрация</button><button id="btnAccOut" style="display:none">Выйти</button></div>
+      <div id="accForm" class="hidden">
+        <input id="accEmail" placeholder="Почта для восстановления"/>
+        <input id="accNick" maxlength="16" placeholder="Ник (3–16 символов)"/>
+        <input id="accPass" type="password" placeholder="Пароль (от 4 символов)"/>
+        <div id="accStatus"></div>
+        <div class="btns"><button id="btnAccOk">ОК</button><button id="btnAccCancel">Отмена</button></div>
+      </div>
+    </div>
     <h3>Серверы</h3>
     <div id="serverList"></div>
     <button id="btnStart">Играть</button>
@@ -465,7 +535,7 @@ function buildCharacter(gender){
  const itemGroup=new THREE.Group();
  itemGroup.position.set(0,-0.62,-0.12);
  armR.add(itemGroup);
- return {group:g,armL,armR,legL,legR,itemGroup,head,hat:null,torchModel:null,targetYaw:0};
+ return {group:g,armL,armR,legL,legR,itemGroup,head,hat:null,torchModel:null,targetYaw:0,mats:{skin:mSkin,body:mBody,dark:mDark,hair:mHair},skAcc:null};
 }
 function disposeCharacter(ch){
  if(!ch)return;
@@ -1668,10 +1738,15 @@ try{
    tag.position.y=2.35;
    r.char.group.add(tag);
    scene.add(r.char.group);
-   remotes.set(m.id,r);
+   remotes.set(m.id,r);if(m.skin){r.skin=m.skin;applySkinToChar(r.char,m.skin)}addChatSys(r.nick+' зашёл на сервер');
   }
   r.tx=m.x;r.ty=m.y;r.tz=m.z;r.targetYaw=m.yaw||0;
   r.lastSeen=performance.now();
+  if(m.skin&&r.skin!==m.skin){r.skin=m.skin;applySkinToChar(r.char,m.skin)}
+ }else if(m.t==='chat'){
+  addChatLine(m.nick||'Игрок',String(m.text||'').slice(0,120),false);
+ }else if(m.t==='vo'){
+  playVoice(m);
  }else if(m.t==='hit'){
   if(m.target===myId)applyDamage(m.dmg||10,m.by||'?');
  }else if(m.t==='die'){
@@ -1715,7 +1790,7 @@ try{
   if(tradeWait===m.id){tradeWait=null;clearTimeout(tradeWaitTimer);hint('Партнёр занят — обмен не состоялся')}
  }else if(m.t==='bye'){
   const r=remotes.get(m.id);
-  if(r){disposeCharacter(r.char);remotes.delete(m.id)}
+  if(r){addChatSys((r.nick||'Игрок')+' вышел');disposeCharacter(r.char);remotes.delete(m.id)}
  }
 }
 catch(e){console.error('Ошибка сети:',e);}
@@ -1724,7 +1799,7 @@ function netStart(){
  gameBus=makeBus('srv'+currentServer);
  gameBus.listen(onNet);
  subscribeServer();
- netSend({t:'hi',nick:playerName,gender:avatar.gender,hat:hatOn?1:0,x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:camYaw});
+ netSend({t:'hi',nick:playerName,gender:avatar.gender,hat:hatOn?1:0,x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:camYaw,skin:skinOut()});
 }
 
 // ================= ИГРОК =================
@@ -1992,7 +2067,7 @@ function netTick(){
  if(state!=='play')return;
  const now=performance.now();
  for(const [id,r] of remotes)if(now-r.lastSeen>8000){disposeCharacter(r.char);remotes.delete(id)}
- netSend({t:'pos',x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:camYaw,nick:playerName,gender:avatar.gender});
+ netSend({t:'pos',x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:camYaw,nick:playerName,gender:avatar.gender,skin:skinOut()});
  document.getElementById('serverTag').textContent='Сервер: '+SERVER_NAMES[currentServer]+' · онлайн: '+(onlineCount(currentServer)+1)+(mqttReady?' · интернет':' · офлайн');
 }
 setInterval(netTick,300);
@@ -2085,6 +2160,8 @@ function syncOverlay(){
  if(state==='play'){
   if(!ctrlIsMobile())renderer.domElement.requestPointerLock();
  }else if(document.pointerLockElement)document.exitPointerLock();
+ document.getElementById('extHud').classList.toggle('hidden',state!=='play');
+ if(!CHATP.open)document.getElementById('chatPanel').classList.add('hidden');
 }
 function openInv(){state='inv';renderAllSlots();syncOverlay()}
 function openBuild(){
@@ -2135,7 +2212,7 @@ function renderServerList(){
 setInterval(()=>{if(state==='menu')renderServerList()},2000);
 let hatOwned=false,hatOn=false;
 try{hatOwned=localStorage.getItem('rust_hat')==='1';hatOn=localStorage.getItem('rust_hat_on')==='1'}catch(e){}
-function saveHat(){try{localStorage.setItem('rust_hat',hatOwned?'1':'0');localStorage.setItem('rust_hat_on',hatOn?'1':'0')}catch(e){}}
+function saveHat(){if(window.__accPersist)try{window.__accPersist()}catch(_){}try{localStorage.setItem('rust_hat',hatOwned?'1':'0');localStorage.setItem('rust_hat_on',hatOn?'1':'0')}catch(e){}}
 function makeHat(){
  const g=new THREE.Group();
  const mm=c=>new THREE.MeshLambertMaterial({color:c});
@@ -2156,14 +2233,8 @@ function renderWardrobe(){
  const el=document.getElementById('wardrobe');if(!el)return;
  el.innerHTML='';
  const b=document.createElement('button');
- if(!hatOwned){
-  b.textContent='🎁 Получить новогоднюю шапку';
-  b.onclick=()=>{hatOwned=true;hatOn=true;saveHat();renderWardrobe();applyHat(previewChar,hatOn);applyHat(myChar,hatOn);beep(880,0.15,'triangle',0.1)};
- }else{
-  if(hatOn)b.style.background='#3a4a75';
-  b.textContent=hatOn?'🎅 Снять шапку':'Надеть шапку';
-  b.onclick=()=>{hatOn=!hatOn;saveHat();renderWardrobe();applyHat(previewChar,hatOn);applyHat(myChar,hatOn);beep(660,0.1,'triangle',0.08)};
- }
+ b.textContent='👗 Открыть гардероб';
+ b.onclick=()=>openWardrobe();
  el.appendChild(b);
 }
 renderWardrobe();
@@ -2185,7 +2256,7 @@ function setPreview(){
  previewChar=buildCharacter(avatar.gender);
  previewChar.group.position.set(0,0,0);
  menuGroup.add(previewChar.group);
- applyHat(previewChar,hatOn);
+ applyHat(previewChar,hatOn);applySkinToChar(previewChar);
 }
 function startGame(){
  document.getElementById('snow').style.display='none';
@@ -2215,6 +2286,7 @@ function startGame(){
 // ================= ВВОД =================
 addEventListener('keydown',e=>{
  if(e.target&&e.target.tagName==='INPUT')return;
+  if(window.__wardOpen){if(e.code==='Escape'&&window.__wardClose)window.__wardClose();return;}
  keys[e.code]=true;
  if(e.code==='Space')e.preventDefault();
  if(state==='play'){
@@ -2417,7 +2489,7 @@ function dailyCoins(){
  }catch(e){}
  updateCoinsUI();
 }
-function saveCoins(){try{localStorage.setItem('rust_coins',String(coins))}catch(e){}updateCoinsUI()}
+function saveCoins(){if(window.__accPersist)try{window.__accPersist()}catch(_){}try{localStorage.setItem('rust_coins',String(coins))}catch(e){}updateCoinsUI()}
 function updateCoinsUI(){
  const m=document.getElementById('coinMenu');if(m)m.textContent='🪙 '+coins+' монет';
  const c=document.getElementById('coinCount');if(c)c.textContent=coins;
@@ -2575,6 +2647,430 @@ document.getElementById('askYes').onclick=()=>{
 };
 document.getElementById('askNo').onclick=()=>{if(pendingTrade)netSend({t:'tradeNo',to:pendingTrade.id});pendingTrade=null;clearTimeout(tradeReqTimer);hideAsk();resume()};
 
+
+// ================= АККАУНТЫ, ЧАТ, ГОЛОС, ГАРДЕРОБ =================
+const SKINS=[
+ {id:'custom',name:'Свой стиль',price:0},
+ {id:'zombie',name:'Зомби',price:250,c:{skin:'#7fae6a',hair:'#2f4a26',shirt:'#3b5e3a',pants:'#2f4032'}},
+ {id:'pirate',name:'Пират',price:300,c:{skin:'#e8b98e',hair:'#2b1c10',shirt:'#8a3324',pants:'#2b2b33'}},
+ {id:'ninja',name:'Ниндзя',price:400,c:{skin:'#e8b98e',hair:'#101014',shirt:'#1c1f2b',pants:'#14161f'}},
+ {id:'cosmo',name:'Космонавт',price:600,c:{skin:'#e8b98e',hair:'#3a2a18',shirt:'#e8ecf2',pants:'#dfe4ea'}},
+ {id:'santa',name:'Дед Мороз',price:1000,c:{skin:'#f2c99b',hair:'#f5f5f5',shirt:'#c62f2f',pants:'#8f1f1f'}}
+];
+const DEF_AP={skin:'#f2c99b',hair:'#4a2f1a',shirt:'#4a7fb5',pants:'#2f587f'};
+let ACC={cur:'',by:{}};
+let WARD={cur:'custom',owned:['custom'],ap:Object.assign({},DEF_AP)};
+
+function accLoad(){
+ try{
+  ACC.by=JSON.parse(localStorage.getItem('rust_acc')||'{}')||{};
+  ACC.cur=localStorage.getItem('rust_cur')||'';
+  const g=JSON.parse(localStorage.getItem('rust_ward')||'null');
+  if(g&&g.owned){WARD.cur=g.cur||'custom';WARD.owned=g.owned.slice();if(g.ap)WARD.ap=Object.assign({},DEF_AP,g.ap)}
+ }catch(e){}
+}
+function accSave(){try{localStorage.setItem('rust_acc',JSON.stringify(ACC));localStorage.setItem('rust_cur',ACC.cur)}catch(e){}}
+function accPersist(){
+ if(ACC.cur&&ACC.by[ACC.cur]){
+  const a=ACC.by[ACC.cur];
+  a.coins=coins;a.owned=WARD.owned.slice();a.cur=WARD.cur;
+  a.hatOwned=hatOwned;a.hatOn=hatOn;a.ap=Object.assign({},WARD.ap);
+ }else{
+  try{localStorage.setItem('rust_ward',JSON.stringify({cur:WARD.cur,owned:WARD.owned,ap:WARD.ap}))}catch(e){}
+ }
+}
+window.__accPersist=accPersist;
+
+function accApply(){
+ const a=ACC.cur?ACC.by[ACC.cur]:null;
+ if(a){
+  if(a.day!==todayStr()){a.coins=(a.coins|0)+100;a.day=todayStr()}
+  try{
+   localStorage.setItem('rust_coins',String(a.coins));
+   localStorage.setItem('rust_coins_day',a.day);
+   localStorage.setItem('rust_hat',a.hatOwned?'1':'0');
+   localStorage.setItem('rust_hat_on',a.hatOn?'1':'0');
+  }catch(e){}
+  WARD.owned=(a.owned&&a.owned.length)?a.owned.slice():['custom'];
+  if(WARD.owned.indexOf('custom')<0)WARD.owned.push('custom');
+  WARD.cur=(a.cur&&WARD.owned.indexOf(a.cur)>=0)?a.cur:'custom';
+  WARD.ap=Object.assign({},DEF_AP,a.ap||{});
+  hatOwned=!!a.hatOwned;hatOn=!!a.hatOn;
+ }else{
+  try{
+   const g=JSON.parse(localStorage.getItem('rust_ward')||'null');
+   if(g&&g.owned){WARD.owned=g.owned.slice();WARD.cur=g.cur||'custom';if(g.ap)WARD.ap=Object.assign({},DEF_AP,g.ap)}
+  }catch(e){}
+ }
+ dailyCoins();updateCoinsUI();renderWardrobe();
+ if(WARDV.open)wdRenderCoins();
+ if(previewChar){applyHat(previewChar,hatOn);applySkinToChar(previewChar)}
+ if(myChar){applyHat(myChar,hatOn);applySkinToChar(myChar)}
+}
+function renderAccInfo(){
+ const el=document.getElementById('accInfo');
+ if(el)el.textContent=(ACC.cur&&ACC.by[ACC.cur])?('👤 '+ACC.by[ACC.cur].nick+' · '+ACC.cur+' — монеты и скины привязаны к аккаунту'):'👤 Гость — монеты и скины живут только в этом браузере. Регистрация: ник, пароль и почта для восстановления.';
+ const g=document.getElementById('btnAccGuest'),li=document.getElementById('btnAccLogin'),re=document.getElementById('btnAccReg'),out=document.getElementById('btnAccOut');
+ const logged=!!(ACC.cur&&ACC.by[ACC.cur]);
+ if(g)g.style.display=logged?'none':'';
+ if(li)li.style.display=logged?'none':'';
+ if(re)re.style.display=logged?'none':'';
+ if(out)out.style.display=logged?'':'none';
+}
+let ACCF={mode:'reg'};
+function accOpenForm(mode){
+ ACCF.mode=mode;
+ document.getElementById('accForm').classList.remove('hidden');
+ document.getElementById('accEmail').value='';
+ document.getElementById('accNick').value='';
+ document.getElementById('accPass').value='';
+ document.getElementById('accStatus').textContent='';
+ document.getElementById('accNick').style.display=mode==='reg'?'':'none';
+ document.getElementById('accPass').style.display=mode==='forgot'?'none':'';
+}
+function accSubmit(){
+ const st=document.getElementById('accStatus');
+ const email=(document.getElementById('accEmail').value||'').trim().toLowerCase();
+ const pass=document.getElementById('accPass').value||'';
+ const nick=(document.getElementById('accNick').value||'').trim();
+ if(ACCF.mode==='reg'){
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){st.textContent='Введи корректную почту';return}
+  if(nick.length<3||nick.length>16){st.textContent='Ник: от 3 до 16 символов';return}
+  if(pass.length<4){st.textContent='Пароль: минимум 4 символа';return}
+  if(ACC.by[email]){st.textContent='Эта почта уже зарегистрирована';return}
+  ACC.by[email]={nick:nick,pass:pass,coins:250,day:todayStr(),owned:['custom'],cur:'custom',hatOwned:false,hatOn:false,ap:Object.assign({},DEF_AP)};
+  ACC.cur=email;accSave();accApply();
+  document.getElementById('accForm').classList.add('hidden');
+  hint('Аккаунт создан: '+nick);beep(880,0.12,'triangle',0.08);
+ }else if(ACCF.mode==='login'){
+  const a=ACC.by[email];
+  if(!a||a.pass!==pass){st.textContent='Неверная почта или пароль';return}
+  ACC.cur=email;accSave();accApply();
+  document.getElementById('accForm').classList.add('hidden');
+  hint('С возвращением, '+a.nick+'!');
+ }else{
+  const a=ACC.by[email];
+  st.textContent=a?('Пароль от «'+a.nick+'»: '+a.pass+' — восстановление работает локально, письмо не отправляется'):'Аккаунт с такой почтой не найден';
+ }
+}
+// ----- чат -----
+let CHATP={open:false,cd:0,list:null,input:null};
+function addChatLine(nick,text,own){
+ const l=CHATP.list;if(!l)return;
+ const d=document.createElement('div');
+ d.className='cLine'+(own?' own':'');
+ const b=document.createElement('span');b.className='cn';b.textContent=nick+': ';
+ d.appendChild(b);d.appendChild(document.createTextNode(text));
+ l.appendChild(d);
+ while(l.children.length>60)l.removeChild(l.firstChild);
+ l.scrollTop=l.scrollHeight;
+}
+function addChatSys(t){
+ const l=CHATP.list;if(!l)return;
+ const d=document.createElement('div');d.className='cLine sys';d.textContent=t;
+ l.appendChild(d);
+ while(l.children.length>60)l.removeChild(l.firstChild);
+ l.scrollTop=l.scrollHeight;
+}
+function chatOpen(){
+ if(CHATP.open)return;
+ CHATP.open=true;
+ document.getElementById('chatPanel').classList.remove('hidden');
+ for(const k in keys)keys[k]=false;mouseDown=false;
+ setTimeout(()=>{if(CHATP.input)CHATP.input.focus()},0);
+}
+function chatClose(){
+ if(!CHATP.open)return;
+ CHATP.open=false;
+ document.getElementById('chatPanel').classList.add('hidden');
+ if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+}
+function sendChat(){
+ const v=(CHATP.input.value||'').trim();
+ if(!v){chatClose();return}
+ if(Date.now()-CHATP.cd<500)return;
+ CHATP.cd=Date.now();
+ const t=v.slice(0,120);
+ netSend({t:'chat',nick:playerName,text:t});
+ addChatLine(playerName||'Ты',t,true);
+ CHATP.input.value='';
+}
+
+
+// ----- голосовой чат -----
+let VOICE={on:false,stream:null,ctx:null,proc:null,acc:[],talk:false};
+function b64of(i16){
+ let s='';const CH=8192;
+ for(let i=0;i<i16.length;i+=CH){s+=String.fromCharCode.apply(null,i16.subarray(i,Math.min(i+CH,i16.length)))}
+ return btoa(s);
+}
+function micHud(){const b=document.getElementById('btnMicHud');if(b)b.classList.toggle('act',VOICE.on)}
+function voiceStart(){
+ if(VOICE.on)return;
+ if(state!=='play'){hint('Голос доступен только в игре');return}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){hint('Микрофон недоступен: открой игру по https или localhost');return}
+ navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(function(st){
+  VOICE.stream=st;
+  VOICE.ctx=new (window.AudioContext||window.webkitAudioContext)();
+  const src=VOICE.ctx.createMediaStreamSource(st);
+  VOICE.proc=VOICE.ctx.createScriptProcessor(4096,1,1);
+  VOICE.acc=[];
+  VOICE.proc.onaudioprocess=function(ev){
+   if(!VOICE.on)return;
+   const inp=ev.inputBuffer.getChannelData(0);
+   const f=Math.max(1,Math.round(VOICE.ctx.sampleRate/8000));
+   const n=Math.floor(inp.length/f);
+   let sum=0;
+   const out=new Int16Array(n);
+   for(let i=0;i<n;i++){
+    let s=0;for(let j=0;j<f;j++)s+=inp[i*f+j];
+    s/=f;sum+=s*s;
+    const v=Math.max(-1,Math.min(1,s));
+    out[i]=v<0?v*32768:v*32767;
+   }
+   const rms=Math.sqrt(sum/Math.max(1,n));
+   if(rms<0.012){VOICE.acc=[];VOICE.talk=false;micHud();return}
+   VOICE.talk=true;micHud();
+   for(let i=0;i<n;i++)VOICE.acc.push(out[i]);
+   if(VOICE.acc.length>=1400){
+    const chunk=Int16Array.from(VOICE.acc);VOICE.acc=[];
+    try{netSend({t:'vo',d:b64of(chunk)})}catch(e){}
+   }
+  };
+  const sink=VOICE.ctx.createGain();sink.gain.value=0;
+  src.connect(VOICE.proc);VOICE.proc.connect(sink);sink.connect(VOICE.ctx.destination);
+  VOICE.on=true;micHud();
+  hint('Голос включён: держи G или тапай по микрофону');
+ }).catch(function(){hint('Нет доступа к микрофону')});
+}
+function voiceStop(){
+ VOICE.on=false;VOICE.talk=false;
+ if(VOICE.proc){try{VOICE.proc.disconnect()}catch(e){}}
+ if(VOICE.ctx){try{VOICE.ctx.close()}catch(e){}}
+ if(VOICE.stream){VOICE.stream.getTracks().forEach(function(tr){tr.stop()})}
+ VOICE.proc=null;VOICE.ctx=null;VOICE.stream=null;micHud();
+}
+function playVoice(m){
+ if(!actx)return;
+ try{
+  const bin=atob(m.d);
+  const n=Math.floor(bin.length/2);
+  if(n<1)return;
+  const buf=actx.createBuffer(1,n,8000);
+  const ch=buf.getChannelData(0);
+  for(let i=0;i<n;i++){
+   const v=(bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8))<<16>>16;
+   ch[i]=v/32768;
+  }
+  const src=actx.createBufferSource();src.buffer=buf;
+  const g=actx.createGain();g.gain.value=1.3;
+  src.connect(g);g.connect(actx.destination);src.start();
+ }catch(e){}
+}
+// ----- гардероб -----
+let WARDV={open:false,ren:null,scene:null,cam:null,char:null,t:0,tab:'shop'};
+function wdEnsure(){
+ if(WARDV.ren)return;
+ WARDV.ren=new THREE.WebGLRenderer({antialias:true,alpha:true});
+ WARDV.scene=new THREE.Scene();
+ WARDV.cam=new THREE.PerspectiveCamera(42,0.85,0.1,50);
+ WARDV.cam.position.set(0,1.4,3.2);WARDV.cam.lookAt(0,1.05,0);
+ const amb=new THREE.AmbientLight(0xffffff,0.8);WARDV.scene.add(amb);
+ const sun=new THREE.DirectionalLight(0xffffff,0.9);sun.position.set(2,4,3);WARDV.scene.add(sun);
+ const ped=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.68,0.14,24),new THREE.MeshLambertMaterial({color:0x22304a}));
+ ped.position.y=-0.07;WARDV.scene.add(ped);
+}
+function wdRenderCoins(){
+ const el=document.getElementById('wdCoins');if(el)el.textContent='🪙 '+coins+' монет';
+}
+function openWardrobe(){
+ if(WARDV.open)return;
+ if(state!=='menu'&&state!=='pause'){hint('Гардероб доступен в меню и на паузе');return}
+ WARDV.open=true;window.__wardOpen=true;
+ document.getElementById('wardOverlay').classList.remove('hidden');
+ wdEnsure();
+ const st=document.getElementById('wdStage');
+ if(WARDV.ren.domElement.parentElement!==st)st.appendChild(WARDV.ren.domElement);
+ const w=Math.max(280,Math.min(Math.round(st.clientWidth*0.92),560));
+ const h=Math.max(300,Math.min(Math.round(st.clientHeight*0.92),640));
+ WARDV.ren.setSize(w,h);
+ WARDV.ren.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+ WARDV.cam.aspect=w/h;WARDV.cam.updateProjectionMatrix();
+ if(WARDV.char){disposeCharacter(WARDV.char)}
+ WARDV.char=buildCharacter(avatar.gender);
+ WARDV.scene.add(WARDV.char.group);
+ applySkinToChar(WARDV.char);applyHat(WARDV.char,hatOn);
+ wdRenderCoins();wdTab(WARD.tab);
+ wdLoop();
+}
+function closeWardrobe(){
+ if(!WARDV.open)return;
+ WARDV.open=false;window.__wardOpen=false;
+ document.getElementById('wardOverlay').classList.add('hidden');
+ if(WARDV.char){disposeCharacter(WARDV.char);WARDV.char=null}
+}
+function wdLoop(){
+ if(!WARDV.open)return;
+ WARDV.t+=0.012;
+ if(WARDV.char)WARDV.char.group.rotation.y=WARDV.t;
+ WARDV.ren.render(WARDV.scene,WARDV.cam);
+ requestAnimationFrame(wdLoop);
+}
+function wdTab(t){
+ WARD.tab=t;
+ document.querySelectorAll('#wdTabs button').forEach(function(b){b.classList.toggle('sel',b.dataset.t===t)});
+ const body=document.getElementById('wdBody');body.innerHTML='';
+ if(t==='shop')wdShop(body);else wdLook(body);
+}
+function wdShop(body){
+ const grid=document.createElement('div');grid.className='wdGrid';
+ SKINS.forEach(function(s){
+  const d=document.createElement('div');d.className='wdItem';
+  const t=document.createElement('b');t.textContent=s.name;
+  const p=document.createElement('div');p.className='wp';p.textContent=s.price?('🪙 '+s.price+' монет'):'бесплатно';
+  const b=document.createElement('button');
+  const owned=WARD.owned.indexOf(s.id)>=0;
+  if(WARD.cur===s.id){b.textContent='Надет';b.disabled=true}
+  else if(owned){b.textContent='Надеть';b.className='eq'}
+  else{b.textContent='Купить · '+s.price+' 🪙'}
+  b.onclick=function(){
+   if(WARD.cur===s.id)return;
+   if(!owned){
+    if(coins<s.price){hint('Не хватает монет: нужно '+s.price+' 🪙');return}
+    coins-=s.price;WARD.owned.push(s.id);saveCoins();updateCoinsUI();
+    if(s.id==='santa')hint('Дед Мороз куплен! 🎅');
+   }
+   WARD.cur=s.id;accPersist();
+   if(WARDV.char)applySkinToChar(WARDV.char);
+   if(previewChar)applySkinToChar(previewChar);
+   if(myChar)applySkinToChar(myChar);
+   beep(660,0.1,'triangle',0.08);
+   wdTab('shop');wdRenderCoins();
+  };
+  d.appendChild(t);d.appendChild(p);d.appendChild(b);grid.appendChild(d);
+ });
+ body.appendChild(grid);
+ const note=document.createElement('div');note.className='wdNote';
+ note.textContent='Купленный скин виден всем игрокам на сервере. Монеты: +100 в день.';
+ body.appendChild(note);
+}
+function wdLook(body){
+ const wrap=document.createElement('div');wrap.className='wdColors';
+ [['skin','Кожа'],['hair','Волосы'],['shirt','Кофта'],['pants','Штаны']].forEach(function(pr){
+  const lab=document.createElement('label');
+  const sp=document.createElement('span');sp.textContent=pr[1];
+  const inp=document.createElement('input');inp.type='color';inp.value=WARD.ap[pr[0]]||'#888888';
+  inp.oninput=function(){WARD.ap[pr[0]]=inp.value;accPersist();
+   if(WARD.cur!=='custom'){WARD.cur='custom';applySkinToChar(WARDV.char)}
+   if(WARDV.char)applySkinToChar(WARDV.char);
+   if(previewChar)applySkinToChar(previewChar);
+   if(myChar)applySkinToChar(myChar);
+  };
+  lab.appendChild(sp);lab.appendChild(inp);wrap.appendChild(lab);
+ });
+ body.appendChild(wrap);
+ const rb=document.createElement('button');rb.textContent='🎲 Случайный образ';rb.style.marginTop='10px';
+ rb.onclick=function(){
+  const pal=[['#f2c99b','#e8b98e','#d9a06b','#a97845'],['#4a2f1a','#2b1c10','#c9a24b','#101014'],['#4a7fb5','#c94f6d','#3b8e5a','#b5813a','#7a4fc9','#3b5e3a'],['#2f587f','#8f3550','#2b2b33','#4a3a2a']];
+  WARD.ap={skin:pal[0][Math.floor(Math.random()*pal[0].length)],hair:pal[1][Math.floor(Math.random()*pal[1].length)],shirt:pal[2][Math.floor(Math.random()*pal[2].length)],pants:pal[3][Math.floor(Math.random()*pal[3].length)]};
+  accPersist();WARD.cur='custom';
+  if(WARDV.char)applySkinToChar(WARDV.char);
+  if(previewChar)applySkinToChar(previewChar);
+  if(myChar)applySkinToChar(myChar);
+  wdTab('look');
+ };
+ body.appendChild(rb);
+ const note=document.createElement('div');note.className='wdNote';
+ note.textContent='Цвета применяются к скину «Свой стиль». Готовые скины (Дед Мороз, Ниндзя и др.) имеют свой вид.';
+ body.appendChild(note);
+}
+// ----- скины на персонаже -----
+function skinOut(){
+ const def=SKINS.find(function(s){return s.id===WARD.cur})||SKINS[0];
+ const c=Object.assign({},DEF_AP,def.c||{},def.id==='custom'?WARD.ap:{});
+ return JSON.stringify({id:def.id,c:{skin:c.skin,hair:c.hair,shirt:c.shirt,pants:c.pants}});
+}
+function applySkinToChar(ch,code){
+ if(!ch||!ch.mats)return;
+ let sk=null;
+ if(code){try{sk=JSON.parse(code)}catch(e){}}
+ const id=(sk&&sk.id)||WARD.cur;
+ const def=SKINS.find(function(s){return s.id===id})||SKINS[0];
+ const c=Object.assign({},DEF_AP,def.c||{},def.id==='custom'?WARD.ap:{},(sk&&sk.c)||{});
+ ch.mats.skin.color.set(c.skin);
+ ch.mats.body.color.set(c.shirt);
+ ch.mats.dark.color.set(c.pants);
+ ch.mats.hair.color.set(c.hair);
+ if(ch.skAcc){if(ch.skAcc.parent)ch.skAcc.parent.remove(ch.skAcc);ch.skAcc=null}
+ if(def.id!=='custom'){
+  const g=new THREE.Group();
+  const mm=function(col){return new THREE.MeshLambertMaterial({color:col})};
+  const add=function(geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);g.add(m);return m};
+  if(def.id==='santa'){
+   add(new THREE.ConeGeometry(0.34,0.55,20),mm(0xc62f2f),0,0.5,0);
+   add(new THREE.SphereGeometry(0.11,12,10),mm(0xffffff),0,0.8,0);
+   add(new THREE.CylinderGeometry(0.4,0.4,0.08,20),mm(0xf5f5f5),0,0.28,0);
+   add(new THREE.BoxGeometry(0.36,0.26,0.08),mm(0xf5f5f5),0,-0.14,-0.24);
+  }else if(def.id==='ninja'){
+   add(new THREE.BoxGeometry(0.56,0.18,0.56),mm(0x1c1f2b),0,0.26,0);
+   add(new THREE.BoxGeometry(0.54,0.22,0.08),mm(0x1c1f2b),0,-0.12,-0.24);
+  }else if(def.id==='pirate'){
+   add(new THREE.BoxGeometry(0.56,0.14,0.56),mm(0x8a3324),0,0.28,0);
+   add(new THREE.BoxGeometry(0.14,0.12,0.05),mm(0x14161f),-0.12,0.03,-0.26);
+  }else if(def.id==='cosmo'){
+   add(new THREE.SphereGeometry(0.42,18,14),new THREE.MeshLambertMaterial({color:0x9fd8ff,transparent:true,opacity:0.3}),0,0.05,0);
+  }
+  ch.head.add(g);
+  ch.skAcc=g;
+ }
+}
+// ===== инициализация модуля =====
+function __extInit(){
+ accLoad();
+ if(ACC.cur&&!ACC.by[ACC.cur])ACC.cur='';
+ accApply();
+ document.getElementById('btnAccGuest').onclick=function(){ACC.cur='';accSave();accApply();hint('Играешь как гость')};
+ document.getElementById('btnAccLogin').onclick=function(){accOpenForm('login')};
+ document.getElementById('btnAccReg').onclick=function(){accOpenForm('reg')};
+ document.getElementById('btnAccOut').onclick=function(){ACC.cur='';accSave();accApply();hint('Вышел из аккаунта')};
+ document.getElementById('btnAccOk').onclick=accSubmit;
+ document.getElementById('btnAccCancel').onclick=function(){document.getElementById('accForm').classList.add('hidden')};
+ document.getElementById('wdClose').onclick=closeWardrobe;
+ window.__wardClose=closeWardrobe;
+ document.querySelectorAll('#wdTabs button').forEach(function(b){b.onclick=function(){wdTab(b.dataset.t)}});
+ document.getElementById('btnWard').onclick=openWardrobe;
+ CHATP.list=document.getElementById('chatList');
+ CHATP.input=document.getElementById('chatInput');
+ document.getElementById('btnChatHud').onclick=function(){if(CHATP.open)chatClose();else chatOpen()};
+ document.getElementById('btnMicHud').onclick=function(){if(VOICE.on)voiceStop();else voiceStart()};
+ document.addEventListener('keydown',function(e){
+  if(document.activeElement===CHATP.input){
+   if(e.key==='Enter'){e.preventDefault();sendChat()}
+   else if(e.key==='Escape'){e.preventDefault();chatClose()}
+   return;
+  }
+  if(WARDV.open)return;
+  if(state!=='play')return;
+  if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();chatOpen()}
+  else if(e.code==='KeyG'&&!VOICE.on)voiceStart();
+ });
+ document.addEventListener('keyup',function(e){if(e.code==='KeyG'&&VOICE.on)voiceStop()});
+ const __sg0=startGame;
+ startGame=function(){
+  if(ACC.cur&&ACC.by[ACC.cur]){document.getElementById('nickInput').value=ACC.by[ACC.cur].nick}
+  return __sg0.apply(this,arguments);
+ };
+ const __etm0=exitToMenu;
+ exitToMenu=function(){if(VOICE.on)voiceStop();chatClose();return __etm0.apply(this,arguments)};
+ const __emc0=ensureMyChar;
+ ensureMyChar=function(){
+  const r=__emc0.apply(this,arguments);
+  if(myChar){applySkinToChar(myChar);applyHat(myChar,hatOn)}
+  return r;
+ };
+ addChatSys('Добро пожаловать! Enter — чат, G — голос.');
+}
+
 // ================= СТАРТ =================
 renderGenders();
 renderServerList();
@@ -2582,6 +3078,7 @@ setPreview();
 dailyCoins();
 netInit();
 loop();
+ __extInit();
 </script>
 </body>
 </html>
