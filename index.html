@@ -1704,8 +1704,8 @@ function netInit(){
     if(m&&m.id)handleLobby(m.id,m.server);
     return;
    }
-   if(state==='play'&&topic.indexOf(piecePrefix())===0){onPieceMsg(topic.slice(piecePrefix().length),s);return}
-   if(state==='play'&&topic===srvTopic()){
+   if(topic.indexOf(piecePrefix())===0&&state!=='menu'){onPieceMsg(topic.slice(piecePrefix().length),s);return}
+   if(topic===srvTopic()){
     let m;try{m=JSON.parse(s)}catch(e){return}
     onNet(m);
    }
@@ -2064,7 +2064,7 @@ function playerDie(by){
 
 // ================= СЕТЬ: ТИК =================
 function netTick(){
- if(state!=='play')return;
+ if(state==='menu'||state==='code')return;
  const now=performance.now();
  for(const [id,r] of remotes)if(now-r.lastSeen>8000){disposeCharacter(r.char);remotes.delete(id)}
  netSend({t:'pos',x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:camYaw,nick:playerName,gender:avatar.gender,skin:skinOut()});
